@@ -1,6 +1,6 @@
 # Phase 1 Learning Plan / Record — Next.js Frontend Foundation
 
-- **Phase status:** IN PROGRESS — sub-phases 1A–1H implemented; 1I–1J PLANNED / NOT YET IMPLEMENTED
+- **Phase status:** IN PROGRESS — sub-phases 1A–1I implemented; 1J PLANNED / NOT YET IMPLEMENTED
 - **Implementation status:** 1A (frontend project foundation) and 1B (routing / application shell)
   are built and verified locally. All other sub-phases remain plans only.
 - **Last reviewed:** 2026-10-08
@@ -550,6 +550,65 @@ error flows, no tests (tests are 1I).
   a11y checks plus manual keyboard verification.
 - **Explicitly out of scope:** Backend/integration tests, contract tests, E2E against services, and
   load/security suites (later phases).
+
+#### 1I — Implementation record (IMPLEMENTED, verified locally)
+
+**What was built:** a test setup and a focused suite covering key behaviors and automated
+accessibility checks.
+
+**Test stack chosen (decision):** Vitest + React Testing Library + jest-dom + jsdom, with
+`jest-axe` for automated a11y assertions. Rationale: Vitest is the standard, fast runner for the
+Vite/Next + TS ecosystem; RTL encourages accessibility-oriented queries (by role/name); `jest-axe`
+adds `toHaveNoViolations`. Chosen over `vitest-axe` (very low adoption) in favor of the
+well-established `jest-axe`.
+
+**Dependencies added (devDependencies, pinned exact):** `vitest@5.0.3`, `vite@8.3.4`,
+`@vitejs/plugin-react@6.1.2`, `@testing-library/react@16.3.3`, `@testing-library/dom@10.4.2`,
+`@testing-library/jest-dom@7.0.1`, `jsdom@26.1.0`, `jest-axe@11.0.0`, `@types/jest-axe@3.5.9`,
+`axe-core@4.14.0`.
+
+**Files changed:** `vitest.config.ts`, `vitest.setup.ts`, `.npmrc` (new); `package.json`
+(`test`/`test:watch` scripts); `src/types/vitest-axe.d.ts` (matcher type augmentation); and 4 test
+files — `src/lib/format.test.ts`, `src/lib/products/fixtures.test.ts`,
+`src/app/not-found.test.tsx`, `src/app/products/_components/product-card.test.tsx`.
+
+**Coverage (13 tests, all passing):** money formatter (normal + whole-number + locale);
+fixtures (all/by-slug normal + unknown-slug negative + category + a referential-integrity
+invariant); `ProductCard` (renders name/price/link, out-of-stock text, axe a11y); custom
+`NotFound` (heading + home link, axe a11y). Each UI area includes at least one normal case and the
+`ProductCard`/fixtures include a negative/edge case, matching the project's testing discipline.
+
+**Validation (all passed):** `npm test` 13/13 PASS, `npx tsc --noEmit` PASS, `npm run lint` PASS,
+`npm run build` PASS.
+
+**Problems diagnosed and resolved (honesty — this sub-phase hit several real toolchain issues):**
+
+1. **npm 10.8.2 `edgesOut` crash.** `npm install` of the test stack crashed in Arborist's
+   peer-dependency resolver (`Cannot read properties of null (reading 'edgesOut')`), a known npm
+   bug triggered by the optional peer graph (`vitest → jsdom → canvas`). Fix: install with
+   `--legacy-peer-deps`, and add `apps/web/.npmrc` (`legacy-peer-deps=true`) so a fresh
+   `npm install`/`npm ci` is reproducible on Node 20.x. The failed install did not mutate the
+   manifest (verified before retrying).
+2. **Missing `vite` peer.** `--legacy-peer-deps` skipped auto-installing `vite`, so Vitest failed
+   with `Cannot find package 'vite'`. Fix: add `vite@8.3.4` explicitly (within Vitest 5's accepted
+   `^8` range; also required by `@vitejs/plugin-react@6`).
+3. **`jsdom@30` + Node 20 undici mismatch.** `webidl.util.markAsUncloneable is not a function` —
+   jsdom 27+ bundles an undici that targets newer Node. Fix: pin `jsdom@26.1.0` (engines
+   `>=18`), compatible with the Node 20.x baseline. (Consistent with "do not upgrade Node".)
+4. **`toHaveNoViolations` not typed under Vitest.** jest-axe ships Jest types. Fix: add
+   `src/types/vitest-axe.d.ts` augmenting Vitest's `Assertion` (declared matcher members directly
+   to satisfy `@typescript-eslint/no-empty-object-type`).
+
+**Known benign warning:** axe tests emit a React `act(...)` warning from `next/link`'s async state
+update after render; tests still pass. Not addressed further in 1I.
+
+**Pre-existing advisory unchanged:** the 5 high-severity `braces`/eslint-config-next dev-only
+advisories from 1A remain (not newly introduced by the test stack); still not force-fixed.
+
+**Out of scope held:** no backend/integration/contract/E2E tests, no load/security suites.
+
+**Checkpoint status for 1I:** Implemented and verified locally; committed as its own checkpoint.
+
 
 ### 1J — Documentation / Git Checkpoint
 
