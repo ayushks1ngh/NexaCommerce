@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NavLink } from "./_components/nav-link";
+import { Container } from "./_components/container";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -41,55 +42,61 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to main content
         </a>
 
-        <header className="border-b border-black/10 dark:border-white/15">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-4">
-            <Link href="/" className="text-lg font-semibold tracking-tight">
-              NexaCommerce
-            </Link>
-            <nav aria-label="Primary">
-              {/* The <nav>, <ul>, and shell remain server-rendered. Only the
-                  individual links are client components (NavLink), because
-                  active-route detection needs the client-only usePathname hook.
+        <header className="border-b border-border">
+          <Container>
+            <div className="flex items-center justify-between gap-4 py-4">
+              <Link href="/" className="text-lg font-semibold tracking-tight">
+                NexaCommerce
+              </Link>
+              <nav aria-label="Primary">
+                {/* The <nav>, <ul>, and shell remain server-rendered. Only the
+                    individual links are client components (NavLink), because
+                    active-route detection needs the client-only usePathname hook.
 
-                  Under Next 16 Cache Components, a client hook that reads
-                  request-time routing data (usePathname) must sit inside a
-                  <Suspense> boundary so the surrounding shell can still be
-                  statically prerendered. The fallback renders the same links
-                  without active styling; the active state hydrates on the
-                  client. */}
-              <ul className="flex items-center gap-6 text-sm font-medium">
-                <Suspense
-                  fallback={
-                    <>
-                      <li>
-                        <Link href="/">Home</Link>
-                      </li>
-                      <li>
-                        <Link href="/products">Products</Link>
-                      </li>
-                    </>
-                  }
-                >
-                  <li>
-                    <NavLink href="/">Home</NavLink>
-                  </li>
-                  <li>
-                    <NavLink href="/products">Products</NavLink>
-                  </li>
-                </Suspense>
-              </ul>
-            </nav>
-          </div>
+                    Under Next 16 Cache Components, a client hook that reads
+                    request-time routing data (usePathname) must sit inside a
+                    <Suspense> boundary so the surrounding shell can still be
+                    statically prerendered. The fallback renders the same links
+                    without active styling; the active state hydrates on the
+                    client. */}
+                <ul className="flex items-center gap-6 text-sm font-medium">
+                  <Suspense
+                    fallback={
+                      <>
+                        <li>
+                          <Link href="/">Home</Link>
+                        </li>
+                        <li>
+                          <Link href="/products">Products</Link>
+                        </li>
+                      </>
+                    }
+                  >
+                    <li>
+                      <NavLink href="/">Home</NavLink>
+                    </li>
+                    <li>
+                      <NavLink href="/products">Products</NavLink>
+                    </li>
+                  </Suspense>
+                </ul>
+              </nav>
+            </div>
+          </Container>
         </header>
 
         <main id="main-content" className="flex-1">
-          <div className="mx-auto w-full max-w-5xl px-4 py-10">{children}</div>
+          <Container>
+            <div className="py-10">{children}</div>
+          </Container>
         </main>
 
-        <footer className="border-t border-black/10 dark:border-white/15">
-          <div className="mx-auto w-full max-w-5xl px-4 py-6 text-sm text-zinc-600 dark:text-zinc-400">
-            <p>NexaCommerce — learning project. Under development.</p>
-          </div>
+        <footer className="border-t border-border">
+          <Container>
+            <div className="py-6 text-sm text-muted">
+              <p>NexaCommerce — learning project. Under development.</p>
+            </div>
+          </Container>
         </footer>
       </body>
     </html>

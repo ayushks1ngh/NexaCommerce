@@ -1,6 +1,6 @@
 # Phase 1 Learning Plan / Record — Next.js Frontend Foundation
 
-- **Phase status:** IN PROGRESS — sub-phases 1A, 1B, 1C implemented; 1D–1J PLANNED / NOT YET IMPLEMENTED
+- **Phase status:** IN PROGRESS — sub-phases 1A–1D implemented; 1E–1J PLANNED / NOT YET IMPLEMENTED
 - **Implementation status:** 1A (frontend project foundation) and 1B (routing / application shell)
   are built and verified locally. All other sub-phases remain plans only.
 - **Last reviewed:** 2026-10-08
@@ -324,6 +324,42 @@ no data fetching, no auth/backend. No new dependencies.
   primitives.
 - **Explicitly out of scope:** A heavyweight component library beyond need, theming systems, or any
   backend-driven styling.
+
+#### 1D — Implementation record (IMPLEMENTED, verified locally)
+
+**What was built:** a small set of design tokens and three accessible, reusable UI primitives — not
+a full design system.
+
+**Files changed (4 new + 2 modified):**
+
+| File | Change |
+|---|---|
+| `src/app/globals.css` | Added tokens via Tailwind 4 `@theme`: `surface`, `border`, `muted`, `primary`, `primary-foreground`, `ring` — each with light and dark (`prefers-color-scheme`) values. |
+| `src/app/_components/container.tsx` | New layout primitive (centers + caps width); replaces the repeated `mx-auto max-w-5xl px-4` pattern. Server component. |
+| `src/app/_components/card.tsx` | New raised-surface primitive using `surface`/`border` tokens (for the catalog in 1F). Server component. |
+| `src/app/_components/button.tsx` | New accessible action primitive: real `<button>`, `focus-visible` ring using the `ring` token (WCAG 2.4.7), disabled state not conveyed by color alone, `primary`/`secondary` variants. Server component. |
+| `src/app/layout.tsx` | Refactored shell to use `Container`; borders/muted text now use tokens (`border-border`, `text-muted`). |
+
+**Validation (all passed):** `npm run build` PASS, `npx tsc --noEmit` PASS, `npm run lint` PASS.
+
+**Decisions / scope discipline:** Kept the token set intentionally small — every token maps to a
+real need already in the shell/catalog (background, foreground, surface, border, muted text, primary
+action, focus ring). `Button` and `Card` are exported library primitives consumed starting in 1F;
+they are not dead code. No theming/dark-mode toggle system was built (automatic
+`prefers-color-scheme` only). No component library dependency added.
+
+**Accessibility choices:** focus-visible ring with offset for clear keyboard focus; disabled styling
+combines opacity + cursor + native `disabled` semantics (not color alone); primitives render real
+semantic elements.
+
+**Questions the developer should be able to answer:** What is a design token and why centralize
+them? How do Tailwind 4 `@theme` tokens become utility classes (`bg-surface`, `text-muted`)? Why is
+`focus-visible` preferred over `focus` for keyboard rings? Why keep the primitive set small?
+
+**Out of scope held:** no fixtures/catalog/detail logic, no states, no tests, no auth/backend/data.
+
+**Checkpoint status for 1D:** Implemented and verified locally; committed as its own checkpoint.
+
 
 ### 1E — Typed Product Fixture Model
 
