@@ -1,6 +1,6 @@
 # Phase 1 Learning Plan / Record — Next.js Frontend Foundation
 
-- **Phase status:** IN PROGRESS — sub-phases 1A–1G implemented; 1H–1J PLANNED / NOT YET IMPLEMENTED
+- **Phase status:** IN PROGRESS — sub-phases 1A–1H implemented; 1I–1J PLANNED / NOT YET IMPLEMENTED
 - **Implementation status:** 1A (frontend project foundation) and 1B (routing / application shell)
   are built and verified locally. All other sub-phases remain plans only.
 - **Last reviewed:** 2026-10-08
@@ -503,6 +503,39 @@ inventory, no backend, no tests.
   detail, driven by fixture scenarios.
 - **Explicitly out of scope:** Real network error handling, retries/backoff against a backend, and
   auth error flows.
+
+#### 1H — Implementation record (IMPLEMENTED, verified locally)
+
+**What was built:** explicit loading, error, empty, and not-found states for the shell/catalog,
+including the custom 404 deferred from 1G.
+
+**Files changed (3 new + 1 modified):**
+
+| File | Change |
+|---|---|
+| `src/app/not-found.tsx` | Global custom 404 UI (replaces Next's default). Rendered on `notFound()` and unmatched routes; links back home via the `Button` primitive. Resolves the 1G deferral. |
+| `src/app/products/loading.tsx` | Catalog loading UI (App Router `loading.tsx`): `role="status"` announced message + `aria-hidden` skeleton grid. |
+| `src/app/error.tsx` | Client-component route error boundary (`"use client"`), receives `error` + `reset`; shows a recoverable `role="alert"` message and a "Try again" button; does not leak the raw error to users; logs digest/message as a telemetry placeholder. |
+| `src/app/products/page.tsx` | Added an explicit empty state (friendly message when there are zero products) alongside the populated grid. |
+
+**Validation (all passed):** `npm run build` PASS, `npx tsc --noEmit` PASS, `npm run lint` PASS.
+Rendered-HTML check: unknown slug and unknown route both render the custom "Page not found" UI;
+known product still 200.
+
+**Accessibility choices:** loading status announced via `role="status"`; skeletons `aria-hidden`;
+error heading uses `role="alert"`; all states keyboard-navigable with token-based focus rings.
+
+**Note on the 1G 404-status item:** the custom not-found **UI** is now in place. The HTTP **status**
+for an unknown product slug remains 200 under Partial Prerendering (the static shell commits the
+status before the dynamic `notFound()` streams). This is an accepted PPR characteristic; forcing a
+hard 404 status would require opting the detail route out of PPR, which is a deliberate
+performance/behavior tradeoff recorded here rather than silently applied.
+
+**Out of scope held:** no real network error handling, no retries/backoff against a backend, no auth
+error flows, no tests (tests are 1I).
+
+**Checkpoint status for 1H:** Implemented and verified locally; committed as its own checkpoint.
+
 
 ### 1I — Testing / Accessibility Validation
 
