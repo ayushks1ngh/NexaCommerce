@@ -1,6 +1,6 @@
 # Phase 1 Learning Plan / Record — Next.js Frontend Foundation
 
-- **Phase status:** IN PROGRESS — sub-phases 1A–1E implemented; 1F–1J PLANNED / NOT YET IMPLEMENTED
+- **Phase status:** IN PROGRESS — sub-phases 1A–1F implemented; 1G–1J PLANNED / NOT YET IMPLEMENTED
 - **Implementation status:** 1A (frontend project foundation) and 1B (routing / application shell)
   are built and verified locally. All other sub-phases remain plans only.
 - **Last reviewed:** 2026-10-08
@@ -413,6 +413,35 @@ display-only here? Where will these fixtures be removed, and why (roadmap Phase 
 - **Expected implementation:** A responsive, accessible catalog page driven by fixtures.
 - **Explicitly out of scope:** Server-side search, pagination against a real API, cart actions, and
   any network calls.
+
+#### 1F — Implementation record (IMPLEMENTED, verified locally)
+
+**What was built:** a responsive, accessible catalog grid rendered from the 1E fixtures using the 1D
+primitives.
+
+**Files changed (1 new + 1 modified):**
+
+| File | Change |
+|---|---|
+| `src/app/products/_components/product-card.tsx` | New presentational server component. Renders name (linking to `/products/[slug]`), category, truncated description, formatted price (`formatMoney`), and a text availability indicator. |
+| `src/app/products/page.tsx` | Renders `getAllProducts()` as a responsive grid (`grid-cols-1 → sm:2 → lg:3`) of `ProductCard`s inside a `role="list"`. |
+
+**Validation (all passed):** `npm run build` PASS, `npx tsc --noEmit` PASS, `npm run lint` PASS.
+Rendered-HTML check: all 4 fixture products appear with formatted prices (`$12.00`–`$49.00`),
+availability as text, and slug-based detail links (`/products/classic-cotton-t-shirt`, etc.).
+
+**Accessibility choices:** grid is a semantic list (`<ul role="list">` / `<li>`); each card is an
+`<article>` with an `<h3>` title; availability is conveyed with text, not color alone (WCAG 1.4.1);
+title link has a visible focus-visible ring.
+
+**Decision / honest note:** catalog cards link to `/products/{slug}` while the dynamic route segment
+is currently named `[productId]`. The slug is used as the opaque route identifier for now; the
+placeholder detail page does not yet read it. Final param naming/semantics are settled in 1G.
+
+**Out of scope held:** no real search/pagination/API, no cart actions, no network calls, no tests.
+
+**Checkpoint status for 1F:** Implemented and verified locally; committed as its own checkpoint.
+
 
 ### 1G — Product Detail
 
