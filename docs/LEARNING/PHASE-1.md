@@ -1,15 +1,16 @@
-# Phase 1 Learning Plan / Record — Next.js Frontend Foundation
+# Phase 1 Learning Record — Next.js Frontend Foundation
 
-- **Phase status:** IN PROGRESS — sub-phases 1A–1I implemented; 1J PLANNED / NOT YET IMPLEMENTED
-- **Implementation status:** 1A (frontend project foundation) and 1B (routing / application shell)
-  are built and verified locally. All other sub-phases remain plans only.
+- **Phase status:** COMPLETE — sub-phases 1A–1J implemented and verified locally
+- **Implementation status:** The accessible Next.js storefront foundation (shell, routing, server/
+  client boundary, design tokens/primitives, typed fixtures, catalog, detail, UI states, tests) is
+  built and verified. No backend, auth, or data stores (correct for Phase 1).
 - **Last reviewed:** 2026-10-08
 - **Related curriculum:** `docs/LEARNING.md`; roadmap entry: `docs/ROADMAP.md` Phase 1
 
-> This document is part plan, part record. Sub-phases marked PLANNED do not exist yet. Each
-> sub-phase is implemented only after the teach-before-code explanation and explicit human
-> approval, following `docs/KIRO_WORKFLOW.md`. An implementation record is added to a sub-phase
-> only when its work actually exists in the repository and has been verified.
+> This document is a record of Phase 1. Each sub-phase was implemented after a teach-before-code
+> explanation, verified (type-check, lint, test, build), and committed as its own focused
+> checkpoint, following `docs/KIRO_WORKFLOW.md`. Each sub-phase below carries an implementation
+> record describing what actually exists in the repository.
 
 ---
 
@@ -621,6 +622,40 @@ advisories from 1A remain (not newly introduced by the test stack); still not fo
   actually built; propose the commit and wait for approval.
 - **Explicitly out of scope:** Pushing without approval, and bundling any Phase 2 work.
 
+#### 1J — Implementation record (IMPLEMENTED, verified locally)
+
+**What was built:** accurate fresh-clone run documentation and finalization of this learning record.
+
+**Files changed:** `apps/web/README.md` (replaced the scaffold default with real project docs:
+requirements — Node 20.x / npm 10.x, the `.npmrc` note, setup, scripts table, routes, project
+layout, and money/fixtures notes); this `PHASE-1.md` (all sub-phase records plus status flipped to
+COMPLETE).
+
+**Full Definition-of-Done verification (fresh gate, all PASS):** `npx tsc --noEmit` PASS,
+`npm run lint` PASS, `npm test` 13/13 PASS, `npm run build` PASS.
+
+**DoD checklist (from `docs/ROADMAP.md` Phase 1):**
+
+- Fresh-clone instructions work — documented in `apps/web/README.md`; `npm install` → scripts
+  verified. ✔
+- Empty/loading/error states visible — catalog empty state, `loading.tsx`, `error.tsx`, custom
+  `not-found.tsx` (1H). ✔
+- No secrets or Auth0 placeholders presented as real — none present; no auth in Phase 1. ✔
+- Critical UI keyboard usable — skip link, semantic landmarks, focus-visible rings, nav verified. ✔
+- Decisions documented — token stack, test stack, Cache Components handling, dependency pins, and
+  the `.npmrc` workaround all recorded. ✔
+
+**Known/accepted items carried forward (not blockers):** (a) unknown product slug returns HTTP 200
+with the correct not-found UI under Partial Prerendering; (b) `act(...)` warning from `next/link` in
+axe tests; (c) the pre-existing dev-only `braces`/eslint-config-next advisories; (d) `.npmrc`
+`legacy-peer-deps` workaround for the npm 10.8.2 bug.
+
+**Note on the checkpoint commit name:** the roadmap suggests `feat(web): establish accessible
+Next.js storefront foundation` as a single Phase 1 checkpoint. This implementation instead used one
+focused commit per sub-phase (1A–1J) for a clearer, bisectable history, at the human's direction.
+
+**Checkpoint status for 1J:** Implemented and verified locally; committed as its own checkpoint.
+
 ---
 
 ## 5. Phase 1 Definition of Done (from `docs/ROADMAP.md`)
@@ -652,9 +687,9 @@ dependency not required by the approved sub-phase.
 
 ## 8. Checkpoint status
 
-**IN PROGRESS.** Sub-phases 1A (frontend project foundation) and 1B (routing / application shell)
-are implemented and verified locally (type-check, lint, and production build all pass; skip
-link / landmarks / nav keyboard reachability confirmed via rendered HTML). 1B is **not yet
-committed**. Sub-phases 1C–1J remain PLANNED / NOT YET IMPLEMENTED. This document is updated
-sub-phase by sub-phase as work is actually done; the phase status moves to COMPLETE/CHECKPOINTED
-only when the repository and git history support that claim.
+**COMPLETE (local).** All sub-phases 1A–1J are implemented and verified locally — type-check, lint,
+the Vitest suite (13 tests), and the production build all pass; accessibility (skip link, landmarks,
+keyboard nav, axe checks) verified. Each sub-phase was committed as its own focused checkpoint
+(1A→1J). Phase 1 delivers the fixture-driven accessible storefront foundation with no backend, auth,
+or data stores, per the roadmap. Remaining steps are the human's review and the decision to push;
+Phase 2 (Auth0) has not been started.
