@@ -1,6 +1,6 @@
 # Phase 1 Learning Plan / Record — Next.js Frontend Foundation
 
-- **Phase status:** IN PROGRESS — sub-phases 1A, 1B implemented; 1C–1J PLANNED / NOT YET IMPLEMENTED
+- **Phase status:** IN PROGRESS — sub-phases 1A, 1B, 1C implemented; 1D–1J PLANNED / NOT YET IMPLEMENTED
 - **Implementation status:** 1A (frontend project foundation) and 1B (routing / application shell)
   are built and verified locally. All other sub-phases remain plans only.
 - **Last reviewed:** 2026-10-08
@@ -271,7 +271,48 @@ of writing; the Phase 1B git checkpoint is a separate, human-approved step.
   shell/catalog pages.
 - **Explicitly out of scope:** Secrets, tokens, protected APIs, and personalized data (no auth yet).
 
-### 1D — Design System / Accessible UI Foundation
+#### 1C — Implementation record (IMPLEMENTED, verified locally)
+
+**What was built:** the server/client boundary demonstrated via a single small client island —
+active-aware navigation links — while the entire application shell stays server-rendered.
+
+**Files changed (2):**
+
+| File | Change |
+|---|---|
+| `src/app/_components/nav-link.tsx` | New `"use client"` component. Uses `usePathname()` to mark the active link with `aria-current="page"` and active styling. The `_components` folder is a Next **private folder** (underscore prefix) so it is never treated as a route. |
+| `src/app/layout.tsx` | Nav links now use `NavLink`; the links are wrapped in `<Suspense>` with a non-active fallback. Layout, header, main, footer remain **server components**. The brand link still uses plain `next/link` (not active-aware). |
+
+**Validation (all passed):** `npm run build` PASS, `npx tsc --noEmit` PASS, `npm run lint` PASS.
+Rendered-HTML check: on `/`, the Home link carries `aria-current="page"` + active style and Products
+does not; on `/products`, exactly one link is current. Shell confirmed server-rendered; only the
+nav links are client code.
+
+**Key decision / correction (honesty — Next 16 Cache Components):** the first version marked
+`NavLink` `"use client"` and used `usePathname()` directly in the layout. The build failed with
+`CLIENT_HOOK_DYNAMIC`: under Cache Components, a client hook that reads request-time routing data
+must sit inside a `<Suspense>` boundary so the surrounding shell can still be statically
+prerendered. Fix (per Next guidance): wrap the nav island in `<Suspense>` with a static fallback
+that renders the links without active styling; the active state hydrates on the client. This is the
+same family of behavior seen in 1B with `params` — Next 16 forces request-time/dynamic reads to be
+explicitly bounded.
+
+**Concepts demonstrated:** server-by-default; `"use client"` marks a boundary whose code ships to
+the browser; push the client boundary to the smallest leaf ("client island inside a server shell");
+a client component may receive server content as children but cannot import a server component;
+`aria-current` as an accessibility signal.
+
+**Questions the developer should be able to answer:** Why is server the default and what are its
+security/performance benefits? What exactly does `"use client"` change? Why extract only the nav
+links instead of making the layout a client component? Why did `usePathname` require `<Suspense>`
+under Cache Components?
+
+**Out of scope held:** no design tokens/primitives, no fixtures/catalog/detail, no states, no tests,
+no data fetching, no auth/backend. No new dependencies.
+
+**Checkpoint status for 1C:** Implemented and verified locally; committed as its own checkpoint.
+
+
 
 - **What we will learn:** Design tokens, consistent styling with Tailwind, and a WCAG 2.2 AA
   accessibility baseline (semantic structure, keyboard operability, visible focus, contrast, labels).

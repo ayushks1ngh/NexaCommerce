@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NavLink } from "./_components/nav-link";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -45,13 +47,36 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               NexaCommerce
             </Link>
             <nav aria-label="Primary">
+              {/* The <nav>, <ul>, and shell remain server-rendered. Only the
+                  individual links are client components (NavLink), because
+                  active-route detection needs the client-only usePathname hook.
+
+                  Under Next 16 Cache Components, a client hook that reads
+                  request-time routing data (usePathname) must sit inside a
+                  <Suspense> boundary so the surrounding shell can still be
+                  statically prerendered. The fallback renders the same links
+                  without active styling; the active state hydrates on the
+                  client. */}
               <ul className="flex items-center gap-6 text-sm font-medium">
-                <li>
-                  <Link href="/">Home</Link>
-                </li>
-                <li>
-                  <Link href="/products">Products</Link>
-                </li>
+                <Suspense
+                  fallback={
+                    <>
+                      <li>
+                        <Link href="/">Home</Link>
+                      </li>
+                      <li>
+                        <Link href="/products">Products</Link>
+                      </li>
+                    </>
+                  }
+                >
+                  <li>
+                    <NavLink href="/">Home</NavLink>
+                  </li>
+                  <li>
+                    <NavLink href="/products">Products</NavLink>
+                  </li>
+                </Suspense>
               </ul>
             </nav>
           </div>
