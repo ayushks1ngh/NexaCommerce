@@ -1,6 +1,6 @@
 # Phase 1 Learning Plan / Record — Next.js Frontend Foundation
 
-- **Phase status:** IN PROGRESS — sub-phases 1A–1D implemented; 1E–1J PLANNED / NOT YET IMPLEMENTED
+- **Phase status:** IN PROGRESS — sub-phases 1A–1E implemented; 1F–1J PLANNED / NOT YET IMPLEMENTED
 - **Implementation status:** 1A (frontend project foundation) and 1B (routing / application shell)
   are built and verified locally. All other sub-phases remain plans only.
 - **Last reviewed:** 2026-10-08
@@ -373,6 +373,35 @@ them? How do Tailwind 4 `@theme` tokens become utility classes (`bg-surface`, `t
   represent money as `{ amount, currency }` (no floating point) per `docs/API.md` §2.1.
 - **Explicitly out of scope:** Any database, API call, Product Service, or persistence. Fixtures are
   static in-repo data, not a mock server.
+
+#### 1E — Implementation record (IMPLEMENTED, verified locally)
+
+**What was built:** typed domain model and in-repo fixtures for products/categories, plus a money
+display helper. No backend, API, database, or mock server.
+
+**Files changed (3 new):**
+
+| File | Change |
+|---|---|
+| `src/lib/products/types.ts` | `Money` (`amount: string`, `currency: string` — decimal string, never float, per docs/API.md §2.1), `Category`, `Availability`, `Product` (id, sku, name, slug, description, price, categoryId, availability) — mirroring docs/DATABASE.md conceptual entities. |
+| `src/lib/products/fixtures.ts` | Static typed sample data (4 products, 3 categories) + synchronous accessors `getAllProducts`, `getProductBySlug`, `getCategoryById`. Plain data lookups — no promises/network/caching. |
+| `src/lib/format.ts` | `formatMoney(money, locale)` — parses the string amount only at the presentation boundary and formats via `Intl.NumberFormat`, keeping the stored value float-free. |
+
+**Validation (all passed):** `npm run build` PASS, `npx tsc --noEmit` PASS, `npm run lint` PASS.
+
+**Decisions:** domain model placed under `src/lib/` (not `app/`) because it is not routing. Money
+amount kept as a string end-to-end; conversion to a number happens only inside `formatMoney` for
+display. Availability is an explicit display-only indication, not authoritative stock (that is the
+future Inventory Service's responsibility). Fixtures and helpers are consumed starting in 1F.
+
+**Questions the developer should be able to answer:** Why represent money as a string, not a float?
+Why do fixtures live in the repo as typed data rather than behind a mock API? Why is availability
+display-only here? Where will these fixtures be removed, and why (roadmap Phase 4)?
+
+**Out of scope held:** no catalog/detail UI yet, no states, no tests, no auth/backend/data stores.
+
+**Checkpoint status for 1E:** Implemented and verified locally; committed as its own checkpoint.
+
 
 ### 1F — Product Catalog
 
