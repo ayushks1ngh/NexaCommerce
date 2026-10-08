@@ -1,8 +1,8 @@
 # Phase 1 Learning Plan / Record — Next.js Frontend Foundation
 
-- **Phase status:** IN PROGRESS — sub-phase 1A implemented; 1B–1J PLANNED / NOT YET IMPLEMENTED
-- **Implementation status:** 1A (frontend project foundation) is built and verified locally.
-  All other sub-phases remain plans only.
+- **Phase status:** IN PROGRESS — sub-phases 1A, 1B implemented; 1C–1J PLANNED / NOT YET IMPLEMENTED
+- **Implementation status:** 1A (frontend project foundation) and 1B (routing / application shell)
+  are built and verified locally. All other sub-phases remain plans only.
 - **Last reviewed:** 2026-10-08
 - **Related curriculum:** `docs/LEARNING.md`; roadmap entry: `docs/ROADMAP.md` Phase 1
 
@@ -189,7 +189,76 @@ of writing this record; the Phase 1A git checkpoint is a separate, human-approve
 - **Explicitly out of scope:** Real data, auth-gated routes, admin authorization, and any backend
   calls.
 
-### 1C — Server vs Client Components
+#### 1B — Implementation record (IMPLEMENTED, verified locally; not yet committed as of writing)
+
+**What was built:** a semantic, accessible application shell and the storefront routing skeleton,
+using fixture-free structural placeholders only.
+
+**Files changed (5, all approved):**
+
+| File | Change |
+|---|---|
+| `src/app/layout.tsx` | Rewrote root layout: skip link → `<header>` with brand + `<nav aria-label="Primary">` → `<main id="main-content">` wrapping `children` → `<footer>`; real `metadata` with a title template (`%s · NexaCommerce`). |
+| `src/app/page.tsx` | Replaced the demo/marketing page with a minimal semantic landing section (`<h1>` + intro). |
+| `src/app/globals.css` | Fixed `body` font-family to use `var(--font-sans)` (the configured Geist variable) instead of the scaffold's hard-coded Arial, which had overridden it. |
+| `src/app/products/page.tsx` | New placeholder catalog route (`/products`) with its own metadata. |
+| `src/app/products/[productId]/page.tsx` | New placeholder dynamic detail route (`/products/[productId]`), static (does not consume `params` yet — see decision below). |
+
+**Validation performed (all passed):**
+
+| Check | Command | Result |
+|---|---|---|
+| Production build | `npm run build` | PASS — routes `/`, `/_not-found`, `/products`, `/products/[productId]` compile |
+| Type-check | `npx tsc --noEmit` | PASS (after build regenerates route types) |
+| Lint | `npm run lint` | PASS (exit 0; includes `jsx-a11y`) |
+
+**Manual keyboard/accessibility verification (via rendered production HTML):**
+
+- Skip link is the **first focusable element** (DOM order: skip-link → header → nav → main),
+  `sr-only` until focused, `href="#main-content"` matching `<main id="main-content">`.
+- Landmarks present: `<header>`, `<nav aria-label="Primary">`, `<main>`, `<footer>`, single `<h1>`.
+- Nav uses `next/link`, rendering real keyboard-operable `<a>` elements (`/` and `/products`).
+- `/products` served with title `Products · NexaCommerce` (metadata template works);
+  `/products/sku-123` returned HTTP 200 (dynamic route works).
+
+**Important decisions and corrections (honesty):**
+
+- **Next 16 "Cache Components" + dynamic `params`:** the first version of the detail route did
+  `const { productId } = await params`. The production build failed because, with Cache Components
+  enabled, accessing request-time data (`params`) during static prerendering requires an explicit
+  strategy (`<Suspense>`, `"use cache"`, or a blocking route). Those are **data-fetching concerns
+  that belong to 1G/1H**, not to a structural routing sub-phase. Decision: keep the 1B detail route
+  **static** and not consume `params` yet. The `[productId]` segment still establishes the URL
+  shape; reading the id and its data is deferred.
+- **Standalone `tsc` vs build-generated route types:** Next generates `PageProps`/`LayoutProps`
+  route types during `next build`/`next dev`. A standalone `tsc --noEmit` run on a brand-new route
+  can report missing route types until a build regenerates them; running the build first resolves
+  this. (This is why the verification order is build → type-check.)
+- **globals.css font fix** was explicitly approved as a scaffold-inconsistency fix, not design-system
+  work. No tokens or UI primitives were introduced.
+
+**Commands learned:**
+
+- `npm run start` + `curl` to inspect rendered production HTML for accessibility structure.
+- Reading `next build` route output: `○` (static) vs `◐` (partial prerender) markers.
+
+**Questions the developer should be able to answer after 1B:**
+
+- How does the App Router map folders/`page.tsx`/`layout.tsx` to URLs and shared UI?
+- What does the root layout own (`<html>`/`<body>`) and why does it persist across navigation?
+- What are HTML landmarks and why does a single `<main>` + skip link matter for keyboard/AT users?
+- Why use `next/link` instead of a plain `<a>` for internal navigation?
+- Why did consuming `params` break the static build under Cache Components, and why is deferring it
+  the right 1B choice?
+
+**Common mistakes avoided:**
+
+- Did not build design tokens, UI primitives, fixtures, catalog/detail logic, states, or tests.
+- Did not force a dynamic-data workaround into a structural sub-phase.
+- Did not add a custom `not-found.tsx` (deferred to 1H per decision); relied on Next's default.
+
+**Checkpoint status for 1B:** Implemented and verified locally. **Not yet committed** at the time
+of writing; the Phase 1B git checkpoint is a separate, human-approved step.
 
 - **What we will learn:** The distinction between server and client components, when each is
   appropriate, and how rendering/caching choices follow from data sensitivity and interactivity.
@@ -320,8 +389,9 @@ dependency not required by the approved sub-phase.
 
 ## 8. Checkpoint status
 
-**IN PROGRESS.** Sub-phase 1A (frontend project foundation) is implemented and verified locally
-(type-check, lint, and production build all pass) but is **not yet committed**. Sub-phases 1B–1J
-remain PLANNED / NOT YET IMPLEMENTED. This document is updated sub-phase by sub-phase as work is
-actually done; the phase status moves to COMPLETE/CHECKPOINTED only when the repository and git
-history support that claim.
+**IN PROGRESS.** Sub-phases 1A (frontend project foundation) and 1B (routing / application shell)
+are implemented and verified locally (type-check, lint, and production build all pass; skip
+link / landmarks / nav keyboard reachability confirmed via rendered HTML). 1B is **not yet
+committed**. Sub-phases 1C–1J remain PLANNED / NOT YET IMPLEMENTED. This document is updated
+sub-phase by sub-phase as work is actually done; the phase status moves to COMPLETE/CHECKPOINTED
+only when the repository and git history support that claim.
