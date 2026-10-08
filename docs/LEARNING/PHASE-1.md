@@ -1,6 +1,6 @@
 # Phase 1 Learning Plan / Record — Next.js Frontend Foundation
 
-- **Phase status:** IN PROGRESS — sub-phases 1A–1F implemented; 1G–1J PLANNED / NOT YET IMPLEMENTED
+- **Phase status:** IN PROGRESS — sub-phases 1A–1G implemented; 1H–1J PLANNED / NOT YET IMPLEMENTED
 - **Implementation status:** 1A (frontend project foundation) and 1B (routing / application shell)
   are built and verified locally. All other sub-phases remain plans only.
 - **Last reviewed:** 2026-10-08
@@ -454,6 +454,42 @@ placeholder detail page does not yet read it. Final param naming/semantics are s
 - **Expected implementation:** A dynamic product-detail route rendering a single fixture product.
 - **Explicitly out of scope:** Add-to-cart behavior, reviews, real availability from Inventory, and
   any backend call.
+
+#### 1G — Implementation record (IMPLEMENTED, verified locally)
+
+**What was built:** a product detail page on a dynamic route, driven by fixtures, with per-product
+metadata and not-found handling for unknown slugs.
+
+**Files changed:** renamed the dynamic segment from `[productId]` to `[slug]` (the fixtures' natural
+key, matching the catalog links) and replaced the placeholder with a real detail page.
+
+| File | Change |
+|---|---|
+| `src/app/products/[productId]/` | Removed (replaced by `[slug]`). |
+| `src/app/products/[slug]/page.tsx` | New. `generateStaticParams` pre-generates a static page per known slug; `generateMetadata` sets per-product title/description; the page reads `await params`, looks up the fixture, calls `notFound()` for unknown slugs, and renders category, name, SKU, description, formatted price, availability text, and a **disabled** "Add to cart (coming soon)" Button. |
+
+**Validation (all passed):** `npm run build` PASS (known slugs prerendered static:
+`/products/classic-cotton-t-shirt`, etc.), `npx tsc --noEmit` PASS, `npm run lint` PASS.
+Rendered-HTML check: known product shows correct title/price/SKU and disabled button; out-of-stock
+product shows "Out of stock".
+
+**Key decision (Cache Components, resolved the right way):** consuming `params` first failed to
+prerender (same `blocking-prerender-dynamic` family seen in 1B/1C). Because the fixture set is
+finite and known at build time, the correct fix was `generateStaticParams` — turning each known
+product page into a fully static page — rather than `instant = false` or a Suspense wrapper. This is
+also how a real published-catalog detail page should behave.
+
+**Known item deferred to 1H (honest):** for an **unknown** slug, the correct not-found **UI** is
+shown, but the HTTP status is **200**, not 404. This is a documented characteristic of Partial
+Prerendering: the static shell is streamed (committing a 200 status line) before the dynamic
+`notFound()` runs and streams its UI. Proper 404 UX/status and a custom `not-found.tsx` belong to
+**1H** (UI states / resilience), so this refinement is intentionally deferred, not patched into 1G.
+
+**Out of scope held:** no add-to-cart logic (button is disabled/non-functional), no reviews, no real
+inventory, no backend, no tests.
+
+**Checkpoint status for 1G:** Implemented and verified locally; committed as its own checkpoint.
+
 
 ### 1H — UI States / Resilience
 
