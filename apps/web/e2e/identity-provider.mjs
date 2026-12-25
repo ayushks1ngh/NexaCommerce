@@ -4,6 +4,7 @@ import { createHash, createSign, generateKeyPairSync, randomUUID } from "node:cr
 import { createServer } from "node:https";
 
 const ROLES = "https://nexacommerce.example/roles";
+const EMAIL = "https://nexacommerce.example/email";
 export const people = {
   casey: { sub: "auth0|casey", name: "Casey Customer", email: "casey@example.com", email_verified: true },
   avery: { sub: "auth0|avery", name: "Avery Admin", email: "avery@example.com", email_verified: true, [ROLES]: ["admin"] },
@@ -14,14 +15,21 @@ export function startIdentityProvider({ key, cert, host, port, clientId, clientS
   const issuer = `https://${host}/`;
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const codes = new Map();
+  const renewals = new Map(); // refresh token -> the sign-in it belongs to
   /** Tests set these to make the provider misbehave, and read what it issued. */
-  const control = { claims: {}, issued: [] };
+  const control = { claims: {}, issued: [], accessTokenSeconds: 3600, renewed: 0 };
   const b64 = (value) => Buffer.from(value).toString("base64url");
 
-  function idToken(claims) {
+  function sign(claims) {
     const body = `${b64(JSON.stringify({ alg: "RS256", kid: "k1", typ: "JWT" }))}.${b64(JSON.stringify(claims))}`;
     return `${body}.${createSign("RSA-SHA256").update(body).sign(privateKey, "base64url")}`;
   }
+
+  /** A token for an API, as somebody else's client would get it. */
+  const apiToken = (audience, sub, claims) => {
+    const now = Math.floor(Date.now() / 1000);
+    return sign({ iss: issuer, aud: audience, sub, iat: now, exp: now + 600, ...claims });
+  };
 
   const server = createServer({ key, cert }, async (req, res) => {
     const url = new URL(req.url, issuer);
@@ -62,27 +70,38 @@ export function startIdentityProvider({ key, cert, host, port, clientId, clientS
       let body = "";
       for await (const chunk of req) body += chunk;
       const form = new URLSearchParams(body);
-      const asked = codes.get(form.get("code"));
-      codes.delete(form.get("code"));
       const basic = Buffer.from((req.headers.authorization ?? "").replace("Basic ", ""), "base64").toString();
       const secretOk = form.get("client_secret") === clientSecret || basic === `${clientId}:${clientSecret}`;
+      const renewing = form.get("grant_type") === "refresh_token";
+      // Codes and refresh tokens both work once.
+      const [store, name] = renewing ? [renewals, "refresh_token"] : [codes, "code"];
+      const asked = store.get(form.get(name));
+      store.delete(form.get(name));
       const challenge = createHash("sha256").update(form.get("code_verifier") ?? "").digest("base64url");
-      if (!secretOk || !asked || challenge !== asked.code_challenge) {
-        return json(400, { error: "invalid_grant" });
+      if (!secretOk || !asked || (!renewing && challenge !== asked.code_challenge)) {
+        return json(403, { error: "invalid_grant" });
       }
+      if (renewing) control.renewed++;
       const now = Math.floor(Date.now() / 1000);
+      const { sub, email } = people[asked.login_hint];
+      const seconds = control.accessTokenSeconds;
       const tokens = {
-        access_token: `access-${randomUUID()}`,
-        id_token: idToken({
+        // For an API the access token is a signed one that names the API.
+        access_token: asked.audience
+          ? sign({ iss: issuer, aud: asked.audience, sub, [EMAIL]: email, iat: now, exp: now + seconds, jti: randomUUID() })
+          : `access-${randomUUID()}`,
+        id_token: sign({
           ...people[asked.login_hint], iss: issuer, aud: clientId, iat: now, exp: now + 3600,
-          nonce: asked.nonce, sid: randomUUID(), phone_number: "+15550100", ...control.claims,
+          ...(!renewing && { nonce: asked.nonce }), sid: randomUUID(), phone_number: "+15550100", ...control.claims,
         }),
+        ...(asked.scope.includes("offline_access") && { refresh_token: `refresh-${randomUUID()}` }),
       };
-      control.issued.push(tokens.access_token, tokens.id_token);
-      return json(200, { ...tokens, token_type: "Bearer", expires_in: 3600, scope: "openid profile email" });
+      if (tokens.refresh_token) renewals.set(tokens.refresh_token, asked);
+      control.issued.push(tokens.access_token, tokens.id_token, ...(tokens.refresh_token ? [tokens.refresh_token] : []));
+      return json(200, { ...tokens, token_type: "Bearer", expires_in: seconds, scope: asked.scope });
     }
     return json(404, {});
   });
 
-  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve({ server, issuer, control })));
+  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve({ server, issuer, control, renewals, apiToken })));
 }

@@ -1,6 +1,6 @@
 # ADR-003: PostgreSQL as the primary durable datastore
 
-- **Status:** ACCEPTED; databases and schemas are NOT YET IMPLEMENTED
+- **Status:** ACCEPTED; first used by the User Service (see ADR-006)
 - **Date:** 2026-10-02
 
 ## Context

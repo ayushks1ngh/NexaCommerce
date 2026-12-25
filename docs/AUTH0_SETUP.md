@@ -56,6 +56,15 @@ passes it to the app.
 
 Roles are read at sign-in. After changing one, sign out and in again.
 
+   To let staff find customers by email in the User Service, add this inside the same
+   function. It is optional, and puts the address in the access token:
+
+   ```js
+   if (event.user.email_verified) {
+     api.accessToken.setCustomClaim("https://nexacommerce.example/email", event.user.email);
+   }
+   ```
+
 ## 4. Check it
 
 | As | Do | Expect |
@@ -64,6 +73,32 @@ Roles are read at sign-in. After changing one, sign out and in again.
 | Customer | Open `/admin` | "You don't have access to this page" |
 | Admin | Open `/admin` | The admin page, and **Admin** in the header |
 | Anyone | **Sign out**, then open `/account` | The login page again |
+
+## 5. API for the User Service
+
+Skip this to run the storefront without saved profiles and addresses.
+
+1. **Applications → APIs → Create API**. Identifier:
+   `https://api.nexacommerce.example`. It is a name, not an address, and can't be
+   changed later. Signing algorithm: RS256.
+2. In the API's **Settings**: set the access token lifetime to 3600 seconds or less,
+   turn on **Allow Offline Access**, **Enable RBAC** and **Add Permissions in the
+   Access Token**.
+3. Under **Permissions**, add `users:read` and `users:write`, and give them to the
+   `admin` role (**User Management → Roles → admin → Permissions**).
+4. In the application from step 1: under **Settings**, turn on **Refresh Token
+   Rotation**, and check that the **Refresh Token** grant is on under **Advanced
+   Settings → Grant Types**.
+5. Start the service ([its README](../services/user/README.md)) and add to
+   `apps/web/.env.local`:
+
+   ```bash
+   AUTH0_AUDIENCE=https://api.nexacommerce.example
+   USER_SERVICE_URL=http://127.0.0.1:4001
+   ```
+
+Then sign out and in again. **Account** shows a profile and addresses: save a name,
+add two addresses, make the second the default, and reload.
 
 ## Production
 
@@ -78,4 +113,6 @@ Roles are read at sign-in. After changing one, sign out and in again.
 |---|---|
 | "Callback URL mismatch" at Auth0 | The callback URL isn't listed exactly, including the port |
 | "We couldn't sign you in" | The server log has the error code. Often a wrong client secret or a login left open too long |
+| The account page asks to sign in again and again | **Allow Offline Access** or the **Refresh Token** grant is off |
+| "Your saved details can't be shown right now" | The User Service isn't running, or its `AUTH0_AUDIENCE` differs. Its log has the reason |
 | An admin gets the 403 page | The Action isn't deployed or isn't in the flow, or they haven't signed in again |

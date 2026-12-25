@@ -1,7 +1,7 @@
 # NexaCommerce Implementation Roadmap
 
-- **Document status:** ACTIVE; Phase 2 (Auth0) is code complete, awaiting a check with a real tenant
-- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phase 2 is CODE COMPLETE;
+- **Document status:** ACTIVE; Phases 2 (Auth0) and 3 (User Service) are code complete, awaiting a check with a real tenant
+- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 and 3 are CODE COMPLETE;
   all remaining application and infrastructure phases are NOT YET IMPLEMENTED
 - **Last reviewed:** 2026-12-25
 
@@ -48,7 +48,10 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Hosted login succeeds; unauthorized access is denied server-side where a boundary exists; tokens are not placed in unsafe logs/storage; allowlists and environment separation are documented.
 - **Git checkpoint:** `feat(auth): integrate Auth0 authentication foundation`
 
-## Phase 3 — User Service
+## Phase 3 — User Service (CODE COMPLETE)
+
+> Implemented and tested with a real PostgreSQL and a local identity provider. As in
+> Phase 2, a check with a real Auth0 tenant is still open (`docs/AUTH0_SETUP.md`).
 
 - **Objective:** Implement the first owned backend capability for profiles and addresses, linked to Auth0 identity.
 - **Concepts learned:** Service structure, REST/OpenAPI, JWT validation, authorization, relational modeling, migrations, transactions, configuration, health checks.

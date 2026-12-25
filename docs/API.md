@@ -1,9 +1,9 @@
 # NexaCommerce API Contract Baseline
 
-- **Document status:** PLANNED
-- **Implementation status:** NOT YET IMPLEMENTED
+- **Document status:** ACTIVE baseline
+- **Implementation status:** User Service IMPLEMENTED (`services/user/openapi.json` is its contract); the rest NOT YET IMPLEMENTED
 - **Scope:** Contract conventions and restrained endpoint outline; not a complete OpenAPI specification
-- **Last reviewed:** 2026-10-02
+- **Last reviewed:** 2026-12-25
 
 ## 1. Principles
 
@@ -58,12 +58,11 @@ Use `application/problem+json` aligned with RFC 9457:
 
 ```json
 {
-  "type": "https://docs.nexacommerce.example/problems/validation-error",
+  "type": "about:blank",
   "title": "Request validation failed",
   "status": 422,
   "code": "VALIDATION_ERROR",
   "detail": "One or more fields are invalid.",
-  "instance": "/api/v1/products/request-reference",
   "traceId": "opaque-correlation-id",
   "errors": [
     { "field": "price.amount", "code": "INVALID_MONEY", "message": "Enter a valid non-negative amount." }
@@ -71,7 +70,7 @@ Use `application/problem+json` aligned with RFC 9457:
 }
 ```
 
-`code` is stable for consumers; `detail` and field messages are human-readable and safe. `traceId` supports diagnostics but reveals no topology. The public problem type domain is a placeholder until a real documentation domain exists.
+`code` is stable for consumers; `detail` and field messages are human-readable and safe. `traceId` supports diagnostics but reveals no topology. `type` is `about:blank`, which RFC 9457 defines for problems without a documentation page.
 
 ## 3. Validation and concurrency
 
@@ -121,9 +120,11 @@ Cursor pagination is the recommended default for changing/high-volume collection
 
 ## 7. Initial endpoint outline
 
-All entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
+Except for the User Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
 
-### User Service
+### User Service (implemented)
+
+The exact contract is `services/user/openapi.json`.
 
 | Method/path | Access | Purpose |
 |---|---|---|

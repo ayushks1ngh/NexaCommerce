@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkAccess } from "./access";
-import { isAuthConfigured } from "./config";
+import { isAuthConfigured, userServiceConfig } from "./config";
 import { pickClaims, ROLES_CLAIM, toUser } from "./user";
 
 const env = {
@@ -24,6 +24,25 @@ describe("isAuthConfigured", () => {
     expect(() => isAuthConfigured({ ...env, AUTH0_SECRET: "hunter2" })).toThrow(
       /^(?!.*hunter2).*openssl/
     );
+  });
+});
+
+describe("userServiceConfig", () => {
+  const service = {
+    AUTH0_AUDIENCE: "https://api.nexacommerce.example",
+    USER_SERVICE_URL: "http://127.0.0.1:4001/",
+  };
+
+  it("needs both settings, and sign-in", () => {
+    expect(userServiceConfig(env)).toBeNull();
+    expect(userServiceConfig({ ...env, ...service })).toEqual({
+      audience: service.AUTH0_AUDIENCE,
+      url: "http://127.0.0.1:4001",
+    });
+    expect(() =>
+      userServiceConfig({ ...env, USER_SERVICE_URL: service.USER_SERVICE_URL })
+    ).toThrow(/Missing: AUTH0_AUDIENCE/);
+    expect(() => userServiceConfig(service)).toThrow(/sign-in/);
   });
 });
 

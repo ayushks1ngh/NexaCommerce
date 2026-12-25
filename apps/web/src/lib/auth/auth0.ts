@@ -1,6 +1,6 @@
 import { Auth0Client } from "@auth0/nextjs-auth0/server";
 import { NextResponse } from "next/server";
-import { isAuthConfigured } from "./config";
+import { isAuthConfigured, userServiceConfig } from "./config";
 import { pickClaims } from "./user";
 
 // The Auth0 client, or null when sign-in isn't configured. The SDK runs the
@@ -8,10 +8,17 @@ import { pickClaims } from "./user";
 // an encrypted, HttpOnly, SameSite=Lax cookie. See ADR-005.
 
 const HOUR = 60 * 60;
+const service = userServiceConfig();
 
 export const auth0 = isAuthConfigured()
   ? new Auth0Client({
-      authorizationParameters: { scope: "openid profile email" },
+      // With an audience, Auth0 also issues an access token for our services.
+      // It is short-lived; offline_access adds the token that renews it.
+      authorizationParameters: service
+        ? { scope: "openid profile email offline_access", audience: service.audience }
+        : { scope: "openid profile email" },
+      // Renew a little early, so a token can't expire on its way to a service.
+      tokenRefreshBuffer: 30,
       session: {
         rolling: true,
         inactivityDuration: 24 * HOUR,

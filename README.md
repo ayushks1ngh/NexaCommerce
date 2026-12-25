@@ -12,7 +12,9 @@ is production-ready.
   storefront shell; no backend, auth, or data stores).
 - **Phase 2 — Auth0 authentication:** CODE COMPLETE (sign-in, account page, admin role);
   closes after one sign-in with a real Auth0 tenant. See `docs/AUTH0_SETUP.md`.
-- Everything beyond Phase 2 is PLANNED / NOT YET IMPLEMENTED.
+- **Phase 3 — User Service:** CODE COMPLETE (profiles and addresses, with its own API and
+  PostgreSQL database); closes together with Phase 2.
+- Everything beyond Phase 3 is PLANNED / NOT YET IMPLEMENTED.
 
 See `docs/ROADMAP.md` for the full phase plan and `docs/LEARNING/` for per-phase
 learning records.
@@ -23,11 +25,13 @@ learning records.
   application shell, a fixture-driven product catalog and detail pages, loading/
   error/empty/not-found states, and a Vitest + Testing Library + axe test suite.
   Sign-in through Auth0 is optional: without settings the storefront runs without it.
-  Product data comes from typed **in-repo fixtures** — there is no backend yet.
+  Product data comes from typed **in-repo fixtures** until Phase 4.
+- `services/user/` — the User Service: Fastify, PostgreSQL, an OpenAPI contract. The
+  storefront works without it and then has no saved profile or addresses.
+- `infrastructure/local/` — PostgreSQL for development and tests.
 - `docs/` — product, architecture, API, data, roadmap, learning, and decision records.
-- `services/`, `infrastructure/`, `.github/` — empty placeholders for later phases.
 
-See `apps/web/README.md` for how to run the frontend.
+See `apps/web/README.md` and `services/user/README.md` for how to run them.
 
 ## Target architecture (planned, phased)
 
@@ -36,8 +40,8 @@ need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
 
 - Next.js frontend (Phase 1 — in place)
 - Auth0 authentication (Phase 2 — in place)
-- Evolutionary coarse-grained services (Phase 3+)
-- PostgreSQL per-service datastores
+- Evolutionary coarse-grained services (Phase 3+; User Service in place)
+- PostgreSQL per-service datastores (Phase 3 — in place)
 - Redis only when a measured need exists
 - Event-driven communication (introduced in Phase 9)
 - Docker, CI/CD, and cloud deployment (later phases)
@@ -46,8 +50,8 @@ need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
 
 ```
 apps/web/           Next.js storefront (Phase 1)
-services/           backend services (not yet implemented)
-infrastructure/     infra-as-code (not yet implemented)
+services/user/      User Service (Phase 3)
+infrastructure/     local PostgreSQL; infra-as-code later
 docs/               product, architecture, API, data, roadmap, learning, ADRs
 ```
 

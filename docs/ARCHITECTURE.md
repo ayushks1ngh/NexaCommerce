@@ -113,7 +113,7 @@ sequenceDiagram
     API-->>Web: Authorized resource or safe 401/403
 ```
 
-The SDK, session, logout and threat model are **DECIDED** in ADR-005. API access tokens, refresh and user provisioning are **PROPOSED** until Phase 3. CSRF, redirect, cookie, XSS, and token theft risks must be threat-modeled.
+The SDK, session, logout and threat model are **DECIDED** in ADR-005; API access tokens, refresh and user provisioning in ADR-006. CSRF, redirect, cookie, XSS, and token theft risks must be threat-modeled.
 
 ### 4.3 API architecture
 

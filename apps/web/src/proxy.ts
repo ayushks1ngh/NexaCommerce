@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkAccess } from "@/lib/auth/access";
 import { auth0 } from "@/lib/auth/auth0";
+import { userServiceConfig } from "@/lib/auth/config";
 import { toUser } from "@/lib/auth/user";
 
 // Serves /auth/login, /auth/callback and /auth/logout, extends active sessions,
@@ -11,9 +12,21 @@ export async function proxy(request: NextRequest) {
     ? await auth0.middleware(request)
     : NextResponse.next();
   if (checkAccess(pathname, null) === "allowed") return response;
+  // A submitted form. The action checks access itself, and only its redirect
+  // works for a form: the browser would repeat ours as a POST to the login.
+  if (request.method === "POST") return response;
 
   const session = await auth0?.getSession(request);
-  const access = checkAccess(pathname, session ? toUser(session.user) : null);
+  let access = checkAccess(pathname, session ? toUser(session.user) : null);
+  if (access === "allowed" && auth0 && userServiceConfig()) {
+    // Renew the access token here if needed: a page can't store the new one, and
+    // with rotating refresh tokens a lost one ends the session.
+    try {
+      await auth0.getAccessToken(request, response);
+    } catch {
+      access = "sign-in"; // revoked, or a session from before there was a token
+    }
+  }
   if (access === "allowed") return response;
 
   const url = request.nextUrl.clone();
