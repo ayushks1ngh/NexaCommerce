@@ -17,7 +17,9 @@ is production-ready.
   manage it); its admin pages wait for the same Auth0 check.
 - **Phase 5 — Cart Service:** CODE COMPLETE (a cart for signed-in customers); waits for the
   same Auth0 check.
-- Everything beyond Phase 5 is PLANNED / NOT YET IMPLEMENTED.
+- **Phase 6 — Order Service:** CODE COMPLETE (checkout with **fake** payments, order history,
+  order administration); waits for the same Auth0 check.
+- Everything beyond Phase 6 is PLANNED / NOT YET IMPLEMENTED.
 
 See `docs/ROADMAP.md` for the full phase plan and `docs/LEARNING/` for per-phase
 learning records.
@@ -25,14 +27,16 @@ learning records.
 ## What exists today
 
 - `apps/web/` — Next.js (App Router) + React + TypeScript storefront. Accessible
-  application shell, a catalog with search, filters and sorting, product pages, an account
-  area, and admin pages for products and categories.
+  application shell, a catalog with search, filters and sorting, product pages, a cart,
+  checkout, an account area, and admin pages for products, categories and orders.
   Sign-in through Auth0 is optional: without settings the storefront runs without it.
 - `services/user/` — the User Service: Fastify, PostgreSQL, an OpenAPI contract. The
   storefront works without it and then has no saved profile or addresses.
 - `services/product/` — the Product Service, on the same stack. Without it the storefront
   runs, but has no products to show.
 - `services/cart/` — the Cart Service. It asks the Product Service for current prices.
+- `services/order/` — the Order Service: checkout and orders. No real payments, and stock
+  isn't checked yet.
 - `packages/service-kit/` — what the services share: token check, error format, settings,
   database connection and test tools.
 - `infrastructure/local/` — PostgreSQL for development and tests.
@@ -48,7 +52,7 @@ need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
 
 - Next.js frontend (Phase 1 — in place)
 - Auth0 authentication (Phase 2 — in place)
-- Evolutionary coarse-grained services (Phase 3+; User, Product and Cart Service in place)
+- Evolutionary coarse-grained services (Phase 3+; User, Product, Cart and Order Service in place)
 - PostgreSQL per-service datastores (Phase 3 — in place)
 - Redis only when a measured need exists
 - Event-driven communication (introduced in Phase 9)
@@ -61,6 +65,7 @@ apps/web/           Next.js storefront (Phase 1)
 services/user/      User Service (Phase 3)
 services/product/   Product Service (Phase 4)
 services/cart/      Cart Service (Phase 5)
+services/order/     Order Service (Phase 6)
 packages/           code the services share
 infrastructure/     local PostgreSQL; infra-as-code later
 docs/               product, architecture, API, data, roadmap, learning, ADRs

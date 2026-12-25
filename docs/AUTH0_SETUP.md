@@ -76,7 +76,7 @@ Roles are read at sign-in. After changing one, sign out and in again.
 
 ## 5. API for the services
 
-Skip this to run the storefront without saved profiles, addresses, cart and admin pages.
+Skip this to run the storefront without saved profiles, addresses, cart, orders and admin pages.
 The public catalog needs only `PRODUCT_SERVICE_URL`.
 
 1. **Applications → APIs → Create API**. Identifier:
@@ -86,13 +86,14 @@ The public catalog needs only `PRODUCT_SERVICE_URL`.
    turn on **Allow Offline Access**, **Enable RBAC** and **Add Permissions in the
    Access Token**.
 3. Under **Permissions**, add `users:read`, `users:write`,
-   `products:write` and `products:publish`, and give them to the
+   `products:write`, `products:publish`, `orders:read` and `orders:write`, and give them to the
    `admin` role (**User Management → Roles → admin → Permissions**).
 4. In the application from step 1: under **Settings**, turn on **Refresh Token
    Rotation**, and check that the **Refresh Token** grant is on under **Advanced
    Settings → Grant Types**.
 5. Start the services ([users](../services/user/README.md),
-   [products](../services/product/README.md), [cart](../services/cart/README.md)) and add to
+   [products](../services/product/README.md), [cart](../services/cart/README.md),
+   [orders](../services/order/README.md)) and add to
    `apps/web/.env.local`:
 
    ```bash
@@ -100,11 +101,12 @@ The public catalog needs only `PRODUCT_SERVICE_URL`.
    USER_SERVICE_URL=http://127.0.0.1:4001
    PRODUCT_SERVICE_URL=http://127.0.0.1:4002
    CART_SERVICE_URL=http://127.0.0.1:4003
+   ORDER_SERVICE_URL=http://127.0.0.1:4004
    ```
 
 Then sign out and in again. **Account** shows a profile and addresses: save a name,
 add two addresses, make the second the default, and reload. On a product page, add something to
-the cart and look at it under **Cart**. As an admin, **Admin →
+the cart, look at it under **Cart** and order it. As an admin, **Admin →
 Products** lists the catalog: add a product, publish it, and open it in the shop.
 
 ## Production

@@ -89,12 +89,24 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "id",
                     "version",
                     "items",
                     "estimatedTotal",
                     "current"
                   ],
                   "properties": {
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "version": {
                       "type": "integer",
                       "description": "0 for a cart that was never used"
@@ -320,12 +332,24 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "id",
                     "version",
                     "items",
                     "estimatedTotal",
                     "current"
                   ],
                   "properties": {
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "version": {
                       "type": "integer",
                       "description": "0 for a cart that was never used"
@@ -603,12 +627,24 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "id",
                     "version",
                     "items",
                     "estimatedTotal",
                     "current"
                   ],
                   "properties": {
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "version": {
                       "type": "integer",
                       "description": "0 for a cart that was never used"
@@ -883,12 +919,24 @@
                 "schema": {
                   "type": "object",
                   "required": [
+                    "id",
                     "version",
                     "items",
                     "estimatedTotal",
                     "current"
                   ],
                   "properties": {
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "version": {
                       "type": "integer",
                       "description": "0 for a cart that was never used"

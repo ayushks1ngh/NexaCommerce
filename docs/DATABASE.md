@@ -1,7 +1,7 @@
 # NexaCommerce Data Architecture
 
 - **Document status:** ACTIVE baseline
-- **Implementation status:** User, Product and Cart Service IMPLEMENTED (`services/*/src/db/schema.ts`); the rest NOT YET IMPLEMENTED
+- **Implementation status:** User, Product, Cart and Order Service IMPLEMENTED (`services/*/src/db/schema.ts`); the rest NOT YET IMPLEMENTED
 - **Design maturity:** For the other services, preliminary entity outlines
 - **Last reviewed:** 2026-12-25
 
@@ -91,12 +91,15 @@ Fields are conceptual and may evolve. All durable entities normally have opaque 
 
 ### Order — Order Service
 
-- Customer logical ID, human-safe order reference, order/payment/fulfillment statuses, currency, subtotal/tax/shipping/discount/total values, shipping/billing address snapshots, checkout idempotency key/hash, timestamps/version.
-- State transitions are explicit. Provider references do not expose secrets.
+- The customer's ID from the User Service and the `sub` of their token (ADR-009), a reference for people (`NX-…`), one status for payment and delivery, currency, subtotal, shipping, total, a copy of the address, the payment method, timestamps/version.
+- The idempotency key with a hash of the request, unique per person. Cart ID and version, unique among orders that weren't declined.
+- The database checks that the total adds up and that the status is a known one.
+- `order_events` has one row per status change: when, and by whom. Rows are only added.
+- `fake_payments` is the memory of the fake payment provider, until Phase 8.
 
 ### OrderItem — Order Service
 
-- Order ID, product ID reference, SKU/name snapshot, unit price/currency, quantity, line totals, tax/discount snapshots where applicable.
+- Order ID and position, product ID, SKU and name, quantity, unit price, line total.
 - Snapshot fields preserve what was purchased even when the catalog changes.
 
 ### Inventory — Inventory Service
@@ -171,4 +174,4 @@ Retention depends on target jurisdiction and business policy and is an open deci
 
 ## 11. Decisions deferred to implementation
 
-Exact money representation, isolation/locking details of later services, RPO/RTO, retention durations, inventory locations, tax model, and provider-specific payment fields remain **PROPOSED/TBD**. ADR-006 decided the query tool, the migration runner, database naming (`<service>_service`) and IDs (random UUIDs). They require phase-specific ADRs or contract updates; this document is not permission to generate schemas ahead of those decisions.
+Exact money representation, isolation/locking details of later services, RPO/RTO, retention durations, inventory locations, and provider-specific payment fields remain **PROPOSED/TBD**. ADR-006 decided the query tool, the migration runner, database naming (`<service>_service`) and IDs (random UUIDs). They require phase-specific ADRs or contract updates; this document is not permission to generate schemas ahead of those decisions.

@@ -1,7 +1,7 @@
 # NexaCommerce Implementation Roadmap
 
-- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service) and 5 (Cart Service) are code complete, awaiting a check with a real tenant
-- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 5 are CODE COMPLETE;
+- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service), 5 (Cart Service) and 6 (Order Service) are code complete, awaiting a check with a real tenant
+- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 6 are CODE COMPLETE;
   all remaining application and infrastructure phases are NOT YET IMPLEMENTED
 - **Last reviewed:** 2026-12-25
 
@@ -91,7 +91,11 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Cart is not price/stock authority; one user cannot access another cart; retries do not duplicate items unexpectedly; expiry/retention is documented.
 - **Git checkpoint:** `feat(cart): add persistent customer carts`
 
-## Phase 6 — Order Service
+## Phase 6 — Order Service (CODE COMPLETE)
+
+> Implemented and tested with a real PostgreSQL, a local identity provider and a browser.
+> Payments are fake, and stock isn't checked. A check with a real Auth0 tenant is open, as
+> for Phases 2 to 5.
 
 - **Objective:** Create durable order snapshots and a checkout state machine without real payment or distributed events.
 - **Concepts learned:** Money/snapshots, state machines, idempotency keys, local transactions, orchestration, partial failure modeling.

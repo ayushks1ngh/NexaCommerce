@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { getCart, hasCart } from "@/lib/cart/client";
+import { hasOrders } from "@/lib/orders/client";
 import { unlessDown } from "@/lib/services/client";
 import { CartView } from "./cart-view";
 
@@ -14,7 +15,7 @@ export default async function CartPage() {
     <div className="max-w-3xl">
       <h1 className="text-3xl font-semibold tracking-tight">Cart</h1>
       {result?.ok ? (
-        <CartView cart={result.data} />
+        <CartView cart={result.data} canOrder={hasOrders()} />
       ) : (
         <p role="status" className="mt-6 text-muted">
           Your cart can&apos;t be shown right now. Please try again in a moment.

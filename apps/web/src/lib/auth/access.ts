@@ -8,6 +8,8 @@ import type { Role, User } from "./user";
 const PROTECTED: { path: string; role: Role }[] = [
   { path: "/account", role: "customer" },
   { path: "/cart", role: "customer" },
+  { path: "/checkout", role: "customer" },
+  { path: "/orders", role: "customer" },
   { path: "/admin", role: "admin" },
 ];
 

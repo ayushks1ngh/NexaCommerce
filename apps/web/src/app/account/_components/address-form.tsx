@@ -12,9 +12,10 @@ type AddressFormProps = {
   // From the server: a browser may name countries differently, and the two
   // versions of the page would then not match.
   countries: { code: string; name: string }[];
+  cancelTo?: string;
 };
 
-export function AddressForm({ action, initial, countries }: AddressFormProps) {
+export function AddressForm({ action, initial, countries, cancelTo = "/account" }: AddressFormProps) {
   const [state, submit, pending] = useActionState(action, {
     values: initial,
     errors: {},
@@ -81,7 +82,7 @@ export function AddressForm({ action, initial, countries }: AddressFormProps) {
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save address"}
         </Button>
-        <Link href="/account" className="text-sm underline underline-offset-4">
+        <Link href={cancelTo} className="text-sm underline underline-offset-4">
           Cancel
         </Link>
       </div>

@@ -20,7 +20,7 @@ it("lists products with a price that changed and one that is gone", async () => 
     { ...item, previousPrice: usd("10.00") },
     { ...item, productId: "2", name: "Old Lamp", slug: null, available: false },
   ];
-  const { container } = render(<CartView cart={{ ...cart, items }} />);
+  const { container } = render(<CartView cart={{ ...cart, items }} canOrder />);
   expect(screen.getByRole("link", { name: "Mug" })).toHaveAttribute("href", "/products/mug");
   expect(screen.getByText(/It was \$10\.00/)).toBeInTheDocument();
   expect(screen.getByText(/One product is no longer for sale/)).toBeInTheDocument();
@@ -28,13 +28,18 @@ it("lists products with a price that changed and one that is gone", async () => 
   expect(screen.getByRole("spinbutton", { name: "Quantity of Mug" })).toHaveValue(2);
   expect(screen.queryByRole("spinbutton", { name: /Old Lamp/ })).toBeNull();
   expect(screen.getByRole("button", { name: /Remove.*Old Lamp/ })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Go to checkout" })).toBeNull();
   expect(await axe(container)).toHaveNoViolations();
 });
 
 it("says when prices may be old, and when there is nothing", () => {
-  const { rerender } = render(<CartView cart={{ ...cart, current: false }} />);
+  const checkout = () => screen.queryByRole("link", { name: "Go to checkout" });
+  const { rerender } = render(<CartView cart={cart} canOrder />);
+  expect(checkout()).toHaveAttribute("href", "/checkout");
+  rerender(<CartView cart={{ ...cart, current: false }} canOrder />);
   expect(screen.getByText(/Current prices can't be loaded/)).toBeInTheDocument();
-  rerender(<CartView cart={{ ...cart, items: [] }} />);
+  expect(checkout()).toBeNull();
+  rerender(<CartView cart={{ ...cart, items: [] }} canOrder />);
   expect(screen.getByText(/Your cart is empty/)).toBeInTheDocument();
 });
 

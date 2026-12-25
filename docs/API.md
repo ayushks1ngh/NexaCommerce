@@ -1,7 +1,7 @@
 # NexaCommerce API Contract Baseline
 
 - **Document status:** ACTIVE baseline
-- **Implementation status:** User, Product and Cart Service IMPLEMENTED (contracts: `services/*/openapi.json`); the rest NOT YET IMPLEMENTED
+- **Implementation status:** User, Product, Cart and Order Service IMPLEMENTED (contracts: `services/*/openapi.json`); the rest NOT YET IMPLEMENTED
 - **Scope:** Contract conventions and restrained endpoint outline; not a complete OpenAPI specification
 - **Last reviewed:** 2026-12-25
 
@@ -78,7 +78,7 @@ Use `application/problem+json` aligned with RFC 9457:
 - Define length, format, range, enum, and collection limits in a future OpenAPI contract; normalize only when semantics are unambiguous.
 - Validate business rules in the owning service even if the UI already validates them.
 - Use ETags/version fields with `If-Match` for admin updates where lost updates matter; return `409` or `412` consistently.
-- `POST /checkouts` and payment-affecting writes require an `Idempotency-Key`; same key plus different payload is a conflict. Retention duration is decided with implementation.
+- `POST /orders` and payment-affecting writes require an `Idempotency-Key`; same key plus different payload is a conflict. The key is stored with the order, so it never expires.
 
 ## 4. Authentication and authorization
 
@@ -120,7 +120,7 @@ Cursor pagination is the recommended default for changing/high-volume collection
 
 ## 7. Initial endpoint outline
 
-Except for the User, Product and Cart Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
+Except for the User, Product, Cart and Order Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
 
 ### User Service (implemented)
 
@@ -165,16 +165,19 @@ The exact contract is `services/cart/openapi.json`.
 
 Cart responses show estimated values. Checkout is authoritative and revalidates product/stock.
 
-### Order Service / checkout orchestration
+### Order Service (implemented)
+
+The exact contract is `services/order/openapi.json`. Payments are fake until Phase 8.
 
 | Method/path | Access | Purpose |
 |---|---|---|
-| `POST /v1/checkouts` | Customer + idempotency key | Validate and initiate purchase from current cart |
-| `GET /v1/checkouts/{checkoutId}` | Owner | Observe pending/failed/completed result |
-| `GET /v1/orders` | Customer | Paginated own order history |
-| `GET /v1/orders/{orderId}` | Owner | Own order detail/status timeline |
-| `GET /v1/admin/orders` | `orders:read` | Search orders |
-| `POST /v1/admin/orders/{orderId}/transitions` | `orders:write` | Apply allowed fulfillment transition |
+| `GET /v1/checkout` | Customer | What ordering the current cart costs now |
+| `POST /v1/orders` | Customer + `Idempotency-Key` | Order the current cart, at the total the customer saw |
+| `GET /v1/orders` | Customer | Own orders, the newest first |
+| `GET /v1/orders/{orderId}` | Owner | One order with its history |
+| `GET /v1/admin/orders` | `orders:read` | Find orders by reference or status |
+| `GET /v1/admin/orders/{orderId}` | `orders:read` | One order, with who changed it |
+| `POST /v1/admin/orders/{orderId}/transitions` | `orders:write` | Mark as shipped or delivered |
 
 Cancellation/refund endpoints are post-MVP and require policy/state-machine design.
 
