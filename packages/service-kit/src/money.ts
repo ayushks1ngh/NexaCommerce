@@ -8,4 +8,7 @@ const toAmount = (cents: bigint) => {
 };
 
 export const times = (amount: string, quantity: number) => toAmount(toCents(amount) * BigInt(quantity));
+export const minus = (a: string, b: string) => toAmount(toCents(a) - toCents(b));
+/** Below zero if `a` is less, zero if equal. */
+export const compare = (a: string, b: string) => Number(toCents(a) - toCents(b));
 export const sum = (amounts: string[]) => toAmount(amounts.reduce((total, a) => total + toCents(a), 0n));

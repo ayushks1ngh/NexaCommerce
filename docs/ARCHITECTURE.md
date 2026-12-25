@@ -1,8 +1,8 @@
 # NexaCommerce High-Level Architecture
 
 - **Document status:** DECIDED baseline where backed by ADRs; otherwise PLANNED/PROPOSED
-- **System status:** frontend, sign-in, User, Product and Cart Service IMPLEMENTED
-  (Phases 1 to 5); other services and all production infrastructure NOT YET IMPLEMENTED
+- **System status:** frontend, sign-in, User, Product, Cart and Order Service
+  IMPLEMENTED (Phases 1 to 6); other services and all production infrastructure NOT YET IMPLEMENTED
 - **Last reviewed:** 2026-12-25
 
 ## 1. Status vocabulary
@@ -20,10 +20,11 @@ The architecture must support a trustworthy purchase path, explicit business/dat
 
 ### 3.1 Current state
 
-- `apps/web`: the Next.js storefront, with account, cart and admin pages. Sign-in through Auth0.
-- `services/user`, `services/product` and `services/cart`: Fastify services, each with its own
+- `apps/web`: the Next.js storefront, with account, cart, checkout and admin pages. Sign-in through Auth0.
+- `services/user`, `services/product`, `services/cart` and `services/order`: Fastify services, each with its own
   PostgreSQL database that nobody else can connect to. The web server calls them, and the cart
-  asks the Product Service for names and prices.
+  asks the Product Service for names and prices. To place an order, the Order Service asks the
+  other three, as the customer. Payments are fake, and stock isn't checked.
 - `packages/service-kit`: what the services share (ADR-007).
 - GitHub Actions runs every test. `infrastructure/local` has PostgreSQL for development.
 
@@ -165,7 +166,7 @@ The last relationship is conceptual: checkout may request a versioned product/pr
 
 ### 5.2 Order and checkout flow
 
-This preliminary flow exposes failure points; the exact payment/reservation ordering depends on provider semantics and Phase 6–8 design.
+Phase 6 implements this flow without Inventory and with a fake payment inside the Order Service (ADR-009). The order is stored before the payment starts. The rest depends on provider semantics and the design of Phases 7 and 8.
 
 ```mermaid
 sequenceDiagram

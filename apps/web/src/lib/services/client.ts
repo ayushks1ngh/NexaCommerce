@@ -16,7 +16,7 @@ export type Refusal = { ok: false; code: string; errors: FieldErrors };
 export type Result<T> = { ok: true; data: T } | Refusal;
 
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-type Options = { body?: object; headers?: Record<string, string> };
+type Options = { body?: object; headers?: Record<string, string>; timeoutMs?: number };
 /** `inAction`: a form action is asking, so the token may be renewed. Changes always come from one. */
 type UserOptions = Options & { inAction?: boolean };
 
@@ -37,7 +37,7 @@ export async function callAsUser<T>(
 export async function call<T>(
   method: Method,
   url: string,
-  { body, headers }: Options = {}
+  { body, headers, timeoutMs = TIMEOUT_MS }: Options = {}
 ): Promise<Result<T>> {
   const requestId = randomUUID();
   const response = await fetch(url, {
@@ -49,7 +49,7 @@ export async function call<T>(
     },
     body: body && JSON.stringify(body),
     cache: "no-store",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (response.status === 204) return { ok: true, data: undefined as T };
   if (response.ok) return { ok: true, data: await response.json() };

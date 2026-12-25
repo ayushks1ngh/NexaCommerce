@@ -4,7 +4,7 @@ import { createServer, type RequestListener } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { productService } from "../src/catalog.js";
-import { sum, times } from "../src/money.js";
+import { compare, minus, sum, times } from "@nexacommerce/service-kit";
 
 let answer: RequestListener;
 const server = createServer((req, res) => answer(req, res));
@@ -56,5 +56,7 @@ it("calculates in cents", () => {
   expect(times("19.99", 20)).toBe("399.80");
   expect(sum(["0.01", "0.02"])).toBe("0.03");
   expect(sum([])).toBe("0.00");
+  expect(minus("50.00", "0.01")).toBe("49.99");
+  expect([compare("9.99", "10.00") < 0, compare("5.00", "5.00")]).toEqual([true, 0]);
   expect(times("999999999.99", 20)).toBe("19999999999.80");
 });

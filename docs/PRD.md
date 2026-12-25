@@ -117,7 +117,7 @@ Status for all requirements below is **PLANNED** unless stated otherwise.
 
 ### 9.3 Cross-cutting business rules
 
-- **FR-X01 Money:** Monetary values use an explicit currency and non-floating representation; initial supported currency is TBD.
+- **FR-X01 Money:** Monetary values use an explicit currency and non-floating representation; the only currency is USD (ADR-009).
 - **FR-X02 Snapshot:** Orders retain product name, unit price, currency, quantity, address, and total snapshots needed for historical accuracy.
 - **FR-X03 Inventory:** Inventory changes are auditable; oversell behavior and reservation expiry are defined before real payment use.
 - **FR-X04 Idempotency:** Checkout, payment creation, provider webhooks, and other retry-prone writes are idempotent.
@@ -185,7 +185,7 @@ The MVP is the first coherent sandbox transaction and operator loop:
 - Order creation, inventory validation/reservation, sandbox payment, confirmation, history, and status.
 - Minimal admin product/category, stock adjustment, order transition, and user lookup/suspension controls.
 - Baseline security controls, tests for critical behavior, CI, documented cloud deployment, backup/restore exercise, and actionable telemetry.
-- One locale, one TBD currency, one simple shipping/tax policy defined before checkout implementation.
+- One locale, one currency (USD), one simple shipping policy and no tax calculation (ADR-009).
 
 ### 11.2 Post-MVP — PLANNED AFTER MVP EVIDENCE
 
@@ -228,10 +228,10 @@ No baseline exists. During implementation, instrument and baseline the following
 
 - Technology breadth must not replace understanding; phases are implemented independently and reviewed before advancing.
 - Service ownership prohibits cross-service database reads/writes.
-- Budget, cloud/provider accounts, target market, data jurisdiction, currency, tax, shipping, refund policy, and launch traffic are unknown.
+- Budget, cloud/provider accounts, target market, data jurisdiction, refund policy, and launch traffic are unknown.
 - This Phase 0 produces documentation only. All features and infrastructure remain NOT YET IMPLEMENTED.
 - External-provider limits, terms, availability, accessibility, and data residency will constrain later choices.
 
 ## 15. Open product decisions
 
-Before checkout implementation, decide target market, currency, tax display/calculation, shipping options, address validation, cancellation/refund policy, inventory reservation timeout, and payment sandbox provider. Before public launch, decide privacy jurisdiction, retention schedule, support process, real SLOs/error budgets, accessibility test scope, and incident ownership.
+ADR-009 decided currency, tax, shipping and address validation for learning purposes; a real target market would need them reviewed. Still open: cancellation/refund policy, inventory reservation timeout, and payment sandbox provider. Before public launch, decide privacy jurisdiction, retention schedule, support process, real SLOs/error budgets, accessibility test scope, and incident ownership.

@@ -1,9 +1,8 @@
-import { Problem } from "@nexacommerce/service-kit";
+import { Problem, sum, times } from "@nexacommerce/service-kit";
 import { and, count, desc, eq, gt, lte, sql } from "drizzle-orm";
 import type { Catalog, Product } from "./catalog.js";
 import type { Db } from "./db/client.js";
 import { carts, items, type Item } from "./db/schema.js";
-import { sum, times } from "./money.js";
 import { MAX_ITEMS } from "./schemas.js";
 
 export const KEEP_DAYS = 90;
@@ -17,7 +16,7 @@ type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 export async function readCart(db: Db, catalog: Catalog, owner: string, requestId: string) {
   // One statement, so version and items belong together.
   const rows = await db
-    .select({ version: carts.version, item: items })
+    .select({ id: carts.id, version: carts.version, item: items })
     .from(carts)
     .leftJoin(items, eq(items.cartId, carts.id))
     .where(and(eq(carts.owner, owner), gt(carts.updatedAt, tooOld)))
@@ -26,6 +25,7 @@ export async function readCart(db: Db, catalog: Catalog, owner: string, requestI
   const products = await catalog.find(inCart.map((i) => i.productId), requestId).catch(() => null);
   const shown = inCart.map((item) => show(item, products));
   return {
+    id: rows[0]?.id ?? null,
     version: rows[0]?.version ?? 0,
     items: shown,
     estimatedTotal: money(sum(shown.filter((i) => i.available).map((i) => i.lineTotal.amount))),

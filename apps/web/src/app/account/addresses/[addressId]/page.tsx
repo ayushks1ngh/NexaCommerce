@@ -31,7 +31,7 @@ export default async function EditAddressPage({
     <div className="max-w-xl">
       <h1 className="text-3xl font-semibold tracking-tight">Edit address</h1>
       <AddressForm
-        action={saveAddress.bind(null, addressId)}
+        action={saveAddress.bind(null, addressId, false)}
         initial={toValues(address.data)}
         countries={COUNTRIES}
       />

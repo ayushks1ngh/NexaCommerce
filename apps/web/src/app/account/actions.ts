@@ -28,13 +28,14 @@ async function attempt<T>(work: () => Promise<Result<T>>) {
   return { errors: result.errors, message };
 }
 
-function done(): never {
+function done(to: "/account" | "/checkout" = "/account"): never {
   revalidatePath("/account");
-  redirect("/account");
+  redirect(to);
 }
 
 export async function saveAddress(
   id: string | null,
+  forCheckout: boolean,
   _previous: AddressFormState,
   form: FormData
 ): Promise<AddressFormState> {
@@ -45,7 +46,7 @@ export async function saveAddress(
     id ? users.changeAddress(id, input) : users.addAddress(input)
   );
   if (failure) return { values, ...failure };
-  done();
+  done(forCheckout ? "/checkout" : "/account");
 }
 
 export type NameFormState = { name: string; error?: string; saved?: boolean };

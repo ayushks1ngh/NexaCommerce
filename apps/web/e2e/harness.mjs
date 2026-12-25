@@ -90,7 +90,8 @@ export async function launch({ services = [] } = {}) {
         execFileSync(process.execPath, ["dist/db/migrate.js"], { cwd, env: { MIGRATION_DATABASE_URL: at("owner") }, stdio: "pipe" });
         child = start(["dist/server.js"], { ...trust, DATABASE_URL: at("app"), AUTH0_DOMAIN: PROVIDER,
           AUTH0_AUDIENCE: AUDIENCE, PORT: String(servicePort),
-          ...(name === "cart" && { PRODUCT_SERVICE_URL: running.product.url }) }, cwd);
+          ...(["cart", "order"].includes(name) && { PRODUCT_SERVICE_URL: running.product.url }),
+          ...(name === "order" && { USER_SERVICE_URL: running.user.url, CART_SERVICE_URL: running.cart.url, SETTLE_AFTER_SECONDS: "2" }) }, cwd);
         await ready(`${this.url}/health/ready`);
       },
       async stop() {
@@ -112,6 +113,7 @@ export async function launch({ services = [] } = {}) {
     ...(services.length > 0 && { AUTH0_AUDIENCE: AUDIENCE }),
     ...(running.user && { USER_SERVICE_URL: running.user.url }),
     ...(running.cart && { CART_SERVICE_URL: running.cart.url }),
+    ...(running.order && { ORDER_SERVICE_URL: running.order.url }),
     ...(running.product && { PRODUCT_SERVICE_URL: running.product.url }),
   });
   await ready(base);

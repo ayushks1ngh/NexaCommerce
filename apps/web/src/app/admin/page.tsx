@@ -27,6 +27,11 @@ export default async function AdminPage() {
             Categories
           </Link>
         </li>
+        <li>
+          <Link href="/admin/orders" className="underline underline-offset-4">
+            Orders
+          </Link>
+        </li>
       </ul>
     </section>
   );

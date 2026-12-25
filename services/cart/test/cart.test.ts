@@ -47,7 +47,7 @@ const customer = async (sub?: string) => {
 describe("a cart", () => {
   it("starts empty, and looking at it stores nothing", async () => {
     const c = await customer();
-    expect(await c.cart()).toEqual({ version: 0, items: [], estimatedTotal: { amount: "0.00", currency: "USD" }, current: true });
+    expect(await c.cart()).toEqual({ id: null, version: 0, items: [], estimatedTotal: { amount: "0.00", currency: "USD" }, current: true });
     expect(await db.select().from(carts).where(eq(carts.owner, c.sub))).toEqual([]);
   });
 

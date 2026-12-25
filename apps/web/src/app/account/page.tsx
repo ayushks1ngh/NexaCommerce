@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
+import { hasOrders } from "@/lib/orders/client";
 import { unlessDown } from "@/lib/services/client";
 import { getAddresses, getProfile, hasUserService } from "@/lib/users/client";
 import { AddressCard } from "./_components/address-card";
@@ -30,6 +31,13 @@ export default async function AccountPage() {
           </>
         )}
       </dl>
+      {hasOrders() && (
+        <p className="mt-6 text-sm">
+          <Link href="/orders" className="underline underline-offset-4">
+            Your orders
+          </Link>
+        </p>
+      )}
       {hasUserService() && <Saved />}
     </div>
   );

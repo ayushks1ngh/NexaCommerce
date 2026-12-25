@@ -11,3 +11,7 @@ export function formatMoney(money: Money, locale = "en-US"): string {
     currency: money.currency,
   }).format(value);
 }
+
+// One time zone for everyone: the server doesn't know the reader's.
+const time = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+export const formatTime = (iso: string) => `${time.format(new Date(iso))} UTC`;

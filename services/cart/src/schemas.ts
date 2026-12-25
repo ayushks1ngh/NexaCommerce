@@ -22,6 +22,7 @@ const Item = Type.Object({
   addedAt: Time,
 });
 export const Cart = Type.Object({
+  id: orNothing(Id),
   version: Type.Integer({ description: "0 for a cart that was never used" }),
   items: Type.Array(Item, { description: "The last added first" }),
   estimatedTotal: Money,
