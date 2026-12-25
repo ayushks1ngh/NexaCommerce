@@ -1,24 +1,57 @@
-# E-Commerce Platform
+# NexaCommerce
 
-A production-oriented e-commerce platform built using
-microservices architecture.
+A learning-focused, production-oriented e-commerce platform, built incrementally
+so each capability teaches the engineering concept behind it. "Production-oriented"
+describes design intent and engineering discipline — **not** a claim that the system
+is production-ready.
 
-## Architecture
+## Current status
 
-- Next.js frontend
-- Auth0 authentication
-- Microservices backend
-- PostgreSQL
-- Redis
-- Event-driven communication
-- Docker
-- CI/CD
-- Cloud deployment
+- **Phase 0 — Product & architecture foundation:** COMPLETE (documentation only).
+- **Phase 1 — Next.js frontend foundation:** COMPLETE (accessible, fixture-driven
+  storefront shell; no backend, auth, or data stores).
+- **Phase 2 — Auth0 authentication:** NOT STARTED (next up).
+- Everything beyond Phase 2 is PLANNED / NOT YET IMPLEMENTED.
 
-## Services
+See `docs/ROADMAP.md` for the full phase plan and `docs/LEARNING/` for per-phase
+learning records.
 
-Coming soon.
+## What exists today
 
-## Status
+- `apps/web/` — Next.js (App Router) + React + TypeScript storefront. Accessible
+  application shell, a fixture-driven product catalog and detail pages, loading/
+  error/empty/not-found states, and a Vitest + Testing Library + axe test suite.
+  Product data comes from typed **in-repo fixtures** — there is no backend yet.
+- `docs/` — product, architecture, API, data, roadmap, learning, and decision records.
+- `services/`, `infrastructure/`, `.github/` — empty placeholders for later phases.
 
-🚧 Under development
+See `apps/web/README.md` for how to run the frontend.
+
+## Target architecture (planned, phased)
+
+These are the intended technologies, introduced only when a phase demonstrates the
+need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
+
+- Next.js frontend (Phase 1 — in place)
+- Auth0 authentication (Phase 2)
+- Evolutionary coarse-grained services (Phase 3+)
+- PostgreSQL per-service datastores
+- Redis only when a measured need exists
+- Event-driven communication (introduced in Phase 9)
+- Docker, CI/CD, and cloud deployment (later phases)
+
+## Repository layout
+
+```
+apps/web/           Next.js storefront (Phase 1)
+services/           backend services (not yet implemented)
+infrastructure/     infra-as-code (not yet implemented)
+docs/               product, architecture, API, data, roadmap, learning, ADRs
+```
+
+## How to contribute / operate
+
+Work follows a strict per-sub-phase workflow (understand → design → implement →
+test → document → review → checkpoint). The operating contract for any session —
+human or AI — is `docs/KIRO_WORKFLOW.md`. The repository documentation is the
+source of truth.

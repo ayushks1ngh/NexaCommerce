@@ -1,8 +1,9 @@
 # NexaCommerce Implementation Roadmap
 
-- **Document status:** PLANNED; Phase 0 is the current phase
-- **Implementation status:** All application and infrastructure phases are NOT YET IMPLEMENTED
-- **Last reviewed:** 2026-10-02
+- **Document status:** ACTIVE; Phase 2 (Auth0) is the current phase
+- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE;
+  all remaining application and infrastructure phases are NOT YET IMPLEMENTED
+- **Last reviewed:** 2026-10-08
 
 ## 1. How to use this roadmap
 
@@ -10,7 +11,7 @@ Each phase follows **understand → design → implement → test → document/c
 
 A Git checkpoint means a reviewed commit or tag candidate, not an automatic commit. Use focused commits and never include secrets. Phase ordering may be adjusted through a documented decision, but future infrastructure must not leak into an earlier phase without need.
 
-## Phase 0 — Product and architecture foundation (CURRENT)
+## Phase 0 — Product and architecture foundation (COMPLETE)
 
 - **Objective:** Define the product, evolutionary architecture, contracts, data ownership, learning sequence, and initial technology decisions without implementation.
 - **Concepts learned:** Requirements vs design, scope, quality attributes, service boundaries, tradeoff analysis, ADRs, living documentation.
@@ -21,7 +22,7 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Required sections/diagrams exist; terminology and ownership agree; proposals are not presented as deployed; no application/dependency/infrastructure changes; open questions are explicit.
 - **Git checkpoint:** `docs: establish Phase 0 product and architecture foundation`
 
-## Phase 1 — Next.js frontend foundation
+## Phase 1 — Next.js frontend foundation (COMPLETE)
 
 - **Objective:** Build a small accessible web shell and public catalog mock experience without backend or authentication.
 - **Concepts learned:** React component/state model, Next.js routing/layouts, server vs client components, rendering/caching basics, TypeScript boundaries, semantic HTML/CSS.
@@ -32,7 +33,7 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Fresh-clone instructions work; empty/loading/error states are visible; no secrets or Auth0 placeholders presented as real; critical UI is keyboard usable; decisions are documented.
 - **Git checkpoint:** `feat(web): establish accessible Next.js storefront foundation`
 
-## Phase 2 — Auth0 authentication
+## Phase 2 — Auth0 authentication (CURRENT)
 
 - **Objective:** Add secure login/logout/session handling and protected customer/admin route foundations.
 - **Concepts learned:** OAuth 2.0, OIDC, authorization code + PKCE, cookies/sessions/tokens, issuer/audience/scopes, authentication vs authorization, CSRF/XSS/redirect threats.

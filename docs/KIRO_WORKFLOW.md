@@ -105,8 +105,8 @@ Only after the recovery report, and after the human confirms the next action, do
 - Sub-phase granularity (for example Phase 1's 1A–1J) is tracked inside the relevant phase
   learning document. A sub-phase is only "done" when its work exists, is validated, is explained,
   and its documentation is updated.
-- As of this document's last review, the project is at **Phase 0 (foundation)**, with
-  documentation authored and the Phase 0 git checkpoint still pending.
+- As of this document's last review, Phase 0 (foundation) and Phase 1 (Next.js frontend) are
+  COMPLETE and committed; the current phase is **Phase 2 (Auth0 authentication)**, not yet started.
 
 ---
 

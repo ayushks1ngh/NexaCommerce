@@ -1,8 +1,9 @@
 # NexaCommerce High-Level Architecture
 
 - **Document status:** DECIDED baseline where backed by ADRs; otherwise PLANNED/PROPOSED
-- **System status:** NOT YET IMPLEMENTED
-- **Last reviewed:** 2026-10-02
+- **System status:** Phase 1 frontend IMPLEMENTED (fixture-driven, no backend); all backend,
+  auth, data, and infrastructure components NOT YET IMPLEMENTED
+- **Last reviewed:** 2026-10-08
 
 ## 1. Status vocabulary
 
@@ -17,9 +18,15 @@ The architecture must support a trustworthy purchase path, explicit business/dat
 
 ## 3. Current / initial architecture
 
-### 3.1 Current state — NOT YET IMPLEMENTED
+### 3.1 Current state
 
-The repository contains only planning documentation and empty placeholder directories. There is no frontend, API, service, database, cache, broker, container, CI/CD pipeline, cloud resource, authentication tenant integration, or telemetry stack.
+A Next.js (App Router) + React + TypeScript frontend exists under `apps/web/` (Phase 1): an
+accessible application shell, a fixture-driven product catalog and detail experience, UI
+states (loading/error/empty/not-found), and a Vitest + Testing Library + axe test suite. Its
+product data comes from typed **in-repo fixtures** — there is still no API, service, database,
+cache, broker, container, CI/CD pipeline, cloud resource, authentication tenant integration, or
+telemetry stack. The `services/`, `infrastructure/`, and `.github/` directories remain empty
+placeholders.
 
 ### 3.2 Initial implementation direction — PLANNED
 
