@@ -36,7 +36,7 @@ The first runnable increments will be a Next.js TypeScript frontend, then Auth0 
 flowchart LR
     B[Customer or admin browser]
     W[Next.js web application\nPLANNED Phase 1]
-    A[Auth0\nPLANNED Phase 2]
+    A[Auth0\nPhase 2]
     S[First service capability\nPLANNED Phase 3]
     P[(Service-owned PostgreSQL\nPLANNED)]
     B -->|HTTPS| W
@@ -113,7 +113,7 @@ sequenceDiagram
     API-->>Web: Authorized resource or safe 401/403
 ```
 
-Exact SDK, token/session storage, refresh, logout, and provisioning are **PROPOSED** until Phase 2 validates current Auth0 guidance. CSRF, redirect, cookie, XSS, and token theft risks must be threat-modeled.
+The SDK, session, logout and threat model are **DECIDED** in ADR-005. API access tokens, refresh and user provisioning are **PROPOSED** until Phase 3. CSRF, redirect, cookie, XSS, and token theft risks must be threat-modeled.
 
 ### 4.3 API architecture
 

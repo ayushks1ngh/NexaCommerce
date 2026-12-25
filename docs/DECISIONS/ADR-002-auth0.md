@@ -1,6 +1,6 @@
 # ADR-002: Auth0 for customer and administrator identity
 
-- **Status:** ACCEPTED; integration is PLANNED and NOT YET IMPLEMENTED
+- **Status:** ACCEPTED; web sign-in implemented in Phase 2 (see ADR-005), API tokens planned for Phase 3
 - **Date:** 2026-10-02
 
 ## Context

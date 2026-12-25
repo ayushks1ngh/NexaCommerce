@@ -4,6 +4,9 @@ import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NavLink } from "./_components/nav-link";
 import { Container } from "./_components/container";
+import { UserMenu } from "./_components/user-menu";
+import { isAuthConfigured } from "@/lib/auth/config";
+import { getUser } from "@/lib/auth/session";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,6 +27,13 @@ export const metadata: Metadata = {
   description:
     "NexaCommerce — a learning-focused, production-oriented commerce platform.",
 };
+
+// Reads the session cookie, so it renders per request inside <Suspense> while
+// the rest of the shell stays static.
+async function SessionMenu() {
+  const user = await getUser();
+  return <UserMenu user={user} canSignIn={isAuthConfigured()} />;
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -59,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     statically prerendered. The fallback renders the same links
                     without active styling; the active state hydrates on the
                     client. */}
-                <ul className="flex items-center gap-6 text-sm font-medium">
+                <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium">
                   <Suspense
                     fallback={
                       <>
@@ -78,6 +88,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                     <li>
                       <NavLink href="/products">Products</NavLink>
                     </li>
+                  </Suspense>
+                  <Suspense fallback={null}>
+                    <SessionMenu />
                   </Suspense>
                 </ul>
               </nav>

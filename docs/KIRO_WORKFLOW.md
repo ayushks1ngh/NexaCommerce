@@ -106,7 +106,8 @@ Only after the recovery report, and after the human confirms the next action, do
   learning document. A sub-phase is only "done" when its work exists, is validated, is explained,
   and its documentation is updated.
 - As of this document's last review, Phase 0 (foundation) and Phase 1 (Next.js frontend) are
-  COMPLETE and committed; the current phase is **Phase 2 (Auth0 authentication)**, not yet started.
+  COMPLETE and committed; **Phase 2 (Auth0 authentication)** is code
+  complete and awaits a check with a real Auth0 tenant.
 
 ---
 
