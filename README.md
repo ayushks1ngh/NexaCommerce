@@ -10,7 +10,8 @@ is production-ready.
 - **Phase 0 — Product & architecture foundation:** COMPLETE (documentation only).
 - **Phase 1 — Next.js frontend foundation:** COMPLETE (accessible, fixture-driven
   storefront shell; no backend, auth, or data stores).
-- **Phase 2 — Auth0 authentication:** NOT STARTED (next up).
+- **Phase 2 — Auth0 authentication:** CODE COMPLETE (sign-in, account page, admin role);
+  closes after one sign-in with a real Auth0 tenant. See `docs/AUTH0_SETUP.md`.
 - Everything beyond Phase 2 is PLANNED / NOT YET IMPLEMENTED.
 
 See `docs/ROADMAP.md` for the full phase plan and `docs/LEARNING/` for per-phase
@@ -21,6 +22,7 @@ learning records.
 - `apps/web/` — Next.js (App Router) + React + TypeScript storefront. Accessible
   application shell, a fixture-driven product catalog and detail pages, loading/
   error/empty/not-found states, and a Vitest + Testing Library + axe test suite.
+  Sign-in through Auth0 is optional: without settings the storefront runs without it.
   Product data comes from typed **in-repo fixtures** — there is no backend yet.
 - `docs/` — product, architecture, API, data, roadmap, learning, and decision records.
 - `services/`, `infrastructure/`, `.github/` — empty placeholders for later phases.
@@ -33,7 +35,7 @@ These are the intended technologies, introduced only when a phase demonstrates t
 need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
 
 - Next.js frontend (Phase 1 — in place)
-- Auth0 authentication (Phase 2)
+- Auth0 authentication (Phase 2 — in place)
 - Evolutionary coarse-grained services (Phase 3+)
 - PostgreSQL per-service datastores
 - Redis only when a measured need exists

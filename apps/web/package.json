@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "node --test e2e/auth.test.mjs"
   },
   "dependencies": {
-    "next": "16.4.0",
+    "@auth0/nextjs-auth0": "4.35.0",
+    "next": "16.5.3",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
@@ -27,12 +29,12 @@
     "@vitejs/plugin-react": "6.1.2",
     "axe-core": "4.14.0",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.5.3",
     "jest-axe": "11.0.0",
     "jsdom": "26.1.0",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vite": "8.3.4",
+    "vite": "8.4.6",
     "vitest": "5.0.3"
   }
 }
