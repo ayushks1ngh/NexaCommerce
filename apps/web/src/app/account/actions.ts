@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { ButtonState } from "@/app/_components/action-button";
 import { requireUser } from "@/lib/auth/session";
+import { unlessDown, type Result } from "@/lib/services/client";
 import { readForm, toInput, type AddressFormState } from "@/lib/users/address-form";
 import * as users from "@/lib/users/client";
 
@@ -12,8 +14,8 @@ import * as users from "@/lib/users/client";
 const UNAVAILABLE = "We couldn't save this right now. Please try again in a moment.";
 
 /** Refusals and outages become a message by the form, which keeps what was typed. */
-async function attempt<T>(work: () => Promise<users.Result<T>>) {
-  const result = await users.unlessDown(work);
+async function attempt<T>(work: () => Promise<Result<T>>) {
+  const result = await unlessDown(work);
   if (!result) return { errors: {}, message: UNAVAILABLE };
   if (result.ok) return null;
   if (result.code === "ACCOUNT_SUSPENDED" || result.code === "ADDRESS_NOT_FOUND") {
@@ -61,8 +63,6 @@ export async function saveName(
   revalidatePath("/account");
   return { name: name.trim(), saved: true };
 }
-
-export type ButtonState = { message?: string };
 
 export async function makeDefault(id: string): Promise<ButtonState> {
   await requireUser("/account");

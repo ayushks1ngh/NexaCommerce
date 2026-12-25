@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/app/_components/button";
+import { Field, FieldError, inputStyle } from "@/app/_components/field";
 import type { AddressFormState, AddressValues } from "@/lib/users/address-form";
-import { Field, FieldError, inputStyle } from "./field";
 
 type AddressFormProps = {
   action: (state: AddressFormState, form: FormData) => Promise<AddressFormState>;

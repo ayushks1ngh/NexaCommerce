@@ -1,4 +1,5 @@
-import type { Address, AddressInput, FieldErrors } from "./types";
+import type { FieldErrors } from "@/lib/services/client";
+import type { Address, AddressInput } from "./types";
 
 export type AddressValues = Record<
   Exclude<keyof AddressInput, "isDefault">,

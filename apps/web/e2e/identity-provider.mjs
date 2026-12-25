@@ -7,7 +7,10 @@ const ROLES = "https://nexacommerce.example/roles";
 const EMAIL = "https://nexacommerce.example/email";
 export const people = {
   casey: { sub: "auth0|casey", name: "Casey Customer", email: "casey@example.com", email_verified: true },
-  avery: { sub: "auth0|avery", name: "Avery Admin", email: "avery@example.com", email_verified: true, [ROLES]: ["admin"] },
+  avery: { sub: "auth0|avery", name: "Avery Admin", email: "avery@example.com", email_verified: true, [ROLES]: ["admin"],
+    permissions: ["products:write", "products:publish"] },
+  // An admin of the site whose permissions for the API were forgotten.
+  parker: { sub: "auth0|parker", name: "Parker Partial", email: "parker@example.com", email_verified: true, [ROLES]: ["admin"], permissions: [] },
   mallory: { sub: "auth0|mallory", name: "<script>alert(1)</script>", email_verified: false, [ROLES]: ["superuser"] },
 };
 
@@ -83,15 +86,17 @@ export function startIdentityProvider({ key, cert, host, port, clientId, clientS
       }
       if (renewing) control.renewed++;
       const now = Math.floor(Date.now() / 1000);
-      const { sub, email } = people[asked.login_hint];
+      const { sub, email, permissions } = people[asked.login_hint];
+      // Permissions are in access tokens only.
+      const person = { ...people[asked.login_hint], permissions: undefined };
       const seconds = control.accessTokenSeconds;
       const tokens = {
         // For an API the access token is a signed one that names the API.
         access_token: asked.audience
-          ? sign({ iss: issuer, aud: asked.audience, sub, [EMAIL]: email, iat: now, exp: now + seconds, jti: randomUUID() })
+          ? sign({ iss: issuer, aud: asked.audience, sub, [EMAIL]: email, permissions, iat: now, exp: now + seconds, jti: randomUUID() })
           : `access-${randomUUID()}`,
         id_token: sign({
-          ...people[asked.login_hint], iss: issuer, aud: clientId, iat: now, exp: now + 3600,
+          ...person, iss: issuer, aud: clientId, iat: now, exp: now + 3600,
           ...(!renewing && { nonce: asked.nonce }), sid: randomUUID(), phone_number: "+15550100", ...control.claims,
         }),
         ...(asked.scope.includes("offline_access") && { refresh_token: `refresh-${randomUUID()}` }),

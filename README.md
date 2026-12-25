@@ -8,13 +8,14 @@ is production-ready.
 ## Current status
 
 - **Phase 0 — Product & architecture foundation:** COMPLETE (documentation only).
-- **Phase 1 — Next.js frontend foundation:** COMPLETE (accessible, fixture-driven
-  storefront shell; no backend, auth, or data stores).
+- **Phase 1 — Next.js frontend foundation:** COMPLETE (accessible storefront).
 - **Phase 2 — Auth0 authentication:** CODE COMPLETE (sign-in, account page, admin role);
   closes after one sign-in with a real Auth0 tenant. See `docs/AUTH0_SETUP.md`.
 - **Phase 3 — User Service:** CODE COMPLETE (profiles and addresses, with its own API and
   PostgreSQL database); closes together with Phase 2.
-- Everything beyond Phase 3 is PLANNED / NOT YET IMPLEMENTED.
+- **Phase 4 — Product Service:** CODE COMPLETE (catalog with search, and admin pages to
+  manage it); its admin pages wait for the same Auth0 check.
+- Everything beyond Phase 4 is PLANNED / NOT YET IMPLEMENTED.
 
 See `docs/ROADMAP.md` for the full phase plan and `docs/LEARNING/` for per-phase
 learning records.
@@ -22,16 +23,20 @@ learning records.
 ## What exists today
 
 - `apps/web/` — Next.js (App Router) + React + TypeScript storefront. Accessible
-  application shell, a fixture-driven product catalog and detail pages, loading/
-  error/empty/not-found states, and a Vitest + Testing Library + axe test suite.
+  application shell, a catalog with search, filters and sorting, product pages, an account
+  area, and admin pages for products and categories.
   Sign-in through Auth0 is optional: without settings the storefront runs without it.
-  Product data comes from typed **in-repo fixtures** until Phase 4.
 - `services/user/` — the User Service: Fastify, PostgreSQL, an OpenAPI contract. The
   storefront works without it and then has no saved profile or addresses.
+- `services/product/` — the Product Service, on the same stack. Without it the storefront
+  runs, but has no products to show.
+- `packages/service-kit/` — what the services share: token check, error format, settings,
+  database connection and test tools.
 - `infrastructure/local/` — PostgreSQL for development and tests.
 - `docs/` — product, architecture, API, data, roadmap, learning, and decision records.
 
-See `apps/web/README.md` and `services/user/README.md` for how to run them.
+To see the shop, start the Product Service (`services/product/README.md`), then the web app
+(`apps/web/README.md`). An Auth0 account is needed only for sign-in and admin pages.
 
 ## Target architecture (planned, phased)
 
@@ -40,7 +45,7 @@ need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
 
 - Next.js frontend (Phase 1 — in place)
 - Auth0 authentication (Phase 2 — in place)
-- Evolutionary coarse-grained services (Phase 3+; User Service in place)
+- Evolutionary coarse-grained services (Phase 3+; User and Product Service in place)
 - PostgreSQL per-service datastores (Phase 3 — in place)
 - Redis only when a measured need exists
 - Event-driven communication (introduced in Phase 9)
@@ -51,6 +56,8 @@ need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
 ```
 apps/web/           Next.js storefront (Phase 1)
 services/user/      User Service (Phase 3)
+services/product/   Product Service (Phase 4)
+packages/           code the services share
 infrastructure/     local PostgreSQL; infra-as-code later
 docs/               product, architecture, API, data, roadmap, learning, ADRs
 ```

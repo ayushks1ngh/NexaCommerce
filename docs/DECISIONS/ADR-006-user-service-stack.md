@@ -19,8 +19,8 @@ who is calling. Later services will copy what works here.
 | Token check | `jose` | Auth0's Express library | Small, framework-independent |
 | Local database | One PostgreSQL in Docker, one database and two accounts per service | A server per service | Cheap, and still separate: other services' accounts can't connect |
 
-Each service has its own `package.json`. No shared package yet: with one service
-there is nothing to share.
+Each service has its own `package.json`. What services share moved to
+`packages/service-kit` when the second one came (ADR-007).
 
 ### Tokens
 
@@ -54,5 +54,4 @@ there is nothing to share.
 
 ## Revisit when
 
-A second service needs the same token check and error format: then move them into a
-shared package. Or if Drizzle's migrations can't express a change safely.
+Drizzle's migrations can't express a change safely.

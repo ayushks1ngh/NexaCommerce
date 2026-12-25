@@ -49,11 +49,16 @@ wrong. Hiding a link is never the control.
 
 - No session database to run, and sessions work across several web servers.
 - **A session can't be ended from the server** before it expires, and a removed
-  role lasts until the next sign-in, 7 days at most. That is acceptable while
-  the admin page does nothing. Services must check permissions on the access
-  token, which is short-lived (ADR-002).
+  role shows the admin pages until the next sign-in, 7 days at most. Reading or
+  changing anything there needs permissions in the access token, which the
+  services check. Those end within the token's lifetime, an hour or less.
+
+## Reviewed in Phase 4
+
+Admin pages now change data. The decision stays: the web session only decides which
+pages are shown, the access token decides what is allowed.
 
 ## Revisit when
 
-Admin pages can change data (Phase 4), "sign out everywhere" is needed, or the
-cookie outgrows browser limits. Option 2 is the next step.
+"Sign out everywhere" is needed, an hour is too long for a removed permission, or
+the cookie outgrows browser limits. Option 2 is the next step.

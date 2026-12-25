@@ -1,9 +1,9 @@
 # NexaCommerce High-Level Architecture
 
 - **Document status:** DECIDED baseline where backed by ADRs; otherwise PLANNED/PROPOSED
-- **System status:** Phase 1 frontend IMPLEMENTED (fixture-driven, no backend); all backend,
-  auth, data, and infrastructure components NOT YET IMPLEMENTED
-- **Last reviewed:** 2026-10-08
+- **System status:** frontend, sign-in, User Service and Product Service IMPLEMENTED
+  (Phases 1 to 4); other services and all production infrastructure NOT YET IMPLEMENTED
+- **Last reviewed:** 2026-12-25
 
 ## 1. Status vocabulary
 
@@ -20,13 +20,14 @@ The architecture must support a trustworthy purchase path, explicit business/dat
 
 ### 3.1 Current state
 
-A Next.js (App Router) + React + TypeScript frontend exists under `apps/web/` (Phase 1): an
-accessible application shell, a fixture-driven product catalog and detail experience, UI
-states (loading/error/empty/not-found), and a Vitest + Testing Library + axe test suite. Its
-product data comes from typed **in-repo fixtures** — there is still no API, service, database,
-cache, broker, container, CI/CD pipeline, cloud resource, authentication tenant integration, or
-telemetry stack. The `services/`, `infrastructure/`, and `.github/` directories remain empty
-placeholders.
+- `apps/web`: the Next.js storefront, with account and admin pages. Sign-in through Auth0.
+- `services/user` and `services/product`: two Fastify services, each with its own PostgreSQL
+  database that nobody else can connect to. Only the web server calls them.
+- `packages/service-kit`: what the services share (ADR-007).
+- GitHub Actions runs every test. `infrastructure/local` has PostgreSQL for development.
+
+There is no cache server, broker, gateway, application container, cloud resource or
+telemetry stack yet.
 
 ### 3.2 Initial implementation direction — PLANNED
 
