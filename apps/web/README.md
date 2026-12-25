@@ -3,11 +3,12 @@
 The NexaCommerce storefront frontend: a Next.js (App Router) + React + TypeScript
 application with a product catalog, sign-in through Auth0, an account page and an
 admin area for the catalog. Products come from the Product Service (`services/product`),
-saved profiles and addresses from the User Service (`services/user`). Each is optional:
+saved profiles and addresses from the User Service (`services/user`), the cart from the
+Cart Service (`services/cart`). Each is optional:
 pages that need a missing one say so.
 
 See `../../docs/ROADMAP.md` for phase sequencing and `../../docs/LEARNING/PHASE-1.md`
-to `PHASE-4.md` for the learning records.
+to `PHASE-5.md` for the learning records.
 
 ## Requirements
 
@@ -50,6 +51,7 @@ That is enough to run the storefront without sign-in. To see products, start
 - `/products/[slug]` — product detail.
 - `/account` — needs sign-in. With the User Service: display name and addresses.
 - `/account/addresses/new`, `/account/addresses/[addressId]` — add, change or delete an address.
+- `/cart` — needs sign-in and the Cart Service. Products are added on their own page.
 - `/admin`, `/admin/products`, `/admin/categories` — manage the catalog. Needs the `admin` role; others get a 403. Saving also
   needs permissions in the access token.
 - `/auth/login`, `/auth/callback`, `/auth/logout` — handled by the Auth0 SDK in `src/proxy.ts`.
@@ -59,7 +61,7 @@ That is enough to run the storefront without sign-in. To see products, start
 ## Project layout
 
 ```
-e2e/                                # end-to-end tests: sign-in, account, catalog
+e2e/                                # end-to-end tests: sign-in, account, catalog, cart
 src/
   proxy.ts                          # auth routes, and access checks before rendering
   app/
@@ -72,11 +74,12 @@ src/
       page.tsx                      # catalog
       _components/                  # card, picture, search form
       [slug]/page.tsx               # product detail
-    account/, admin/                # protected pages
+    account/, cart/, admin/                # protected pages
     forbidden.tsx                   # custom 403 UI
     sign-in-error/                  # failed or unavailable sign-in
   lib/
     auth/                           # settings, user and roles, access rules, session
+    cart/                           # Cart Service client (server only), quantity rules
     services/                       # service addresses, and how they are called
     users/                          # User Service client (server only), address form
     format.ts                       # money formatter

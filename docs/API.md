@@ -1,7 +1,7 @@
 # NexaCommerce API Contract Baseline
 
 - **Document status:** ACTIVE baseline
-- **Implementation status:** User and Product Service IMPLEMENTED (contracts: `services/user/openapi.json`, `services/product/openapi.json`); the rest NOT YET IMPLEMENTED
+- **Implementation status:** User, Product and Cart Service IMPLEMENTED (contracts: `services/*/openapi.json`); the rest NOT YET IMPLEMENTED
 - **Scope:** Contract conventions and restrained endpoint outline; not a complete OpenAPI specification
 - **Last reviewed:** 2026-12-25
 
@@ -120,7 +120,7 @@ Cursor pagination is the recommended default for changing/high-volume collection
 
 ## 7. Initial endpoint outline
 
-Except for the User and Product Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
+Except for the User, Product and Cart Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
 
 ### User Service (implemented)
 
@@ -152,13 +152,15 @@ The exact contract is `services/product/openapi.json`.
 
 Review endpoints are post-MVP and may remain in Product Service initially: `GET /v1/products/{id}/reviews`, `POST /v1/products/{id}/reviews`, and permitted update/moderation routes. Split only if responsibility/scale warrants it.
 
-### Cart Service
+### Cart Service (implemented)
+
+The exact contract is `services/cart/openapi.json`.
 
 | Method/path | Access | Purpose |
 |---|---|---|
 | `GET /v1/carts/current` | Customer | Get active cart |
-| `POST /v1/carts/current/items` | Customer | Add item |
-| `PATCH/DELETE /v1/carts/current/items/{itemId}` | Customer | Change quantity/remove item |
+| `PUT /v1/carts/current/items/{productId}` | Customer | Set how many of a product are in the cart; safe to repeat |
+| `DELETE /v1/carts/current/items/{productId}` | Customer | Remove a product |
 | `DELETE /v1/carts/current` | Customer | Clear active cart |
 
 Cart responses show estimated values. Checkout is authoritative and revalidates product/stock.

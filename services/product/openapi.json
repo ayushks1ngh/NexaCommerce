@@ -80,6 +80,16 @@
           {
             "schema": {
               "type": "string",
+              "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(,[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}){0,99}$"
+            },
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "description": "Only these products, separated by commas. Unpublished ones are left out"
+          },
+          {
+            "schema": {
+              "type": "string",
               "maxLength": 100,
               "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F]*$"
             },

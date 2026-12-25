@@ -24,6 +24,7 @@ const TITLES: Record<number, string> = {
   403: "Not allowed",
   404: "Not found",
   409: "Conflict",
+  412: "Changed meanwhile",
   413: "Request too large",
   415: "Unsupported media type",
   422: "Request validation failed",

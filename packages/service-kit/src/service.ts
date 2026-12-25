@@ -137,7 +137,7 @@ export async function writeContract(build: (options: ServiceOptions) => Promise<
 /** Start listening, and stop cleanly: finish what is in progress, then let go of the database. */
 export async function run(
   config: ServiceConfig,
-  build: (options: ServiceOptions) => Promise<{ listen(at: object): Promise<string>; close(): Promise<unknown> }>,
+  build: (options: ServiceOptions) => Promise<FastifyInstance>,
   close: () => Promise<unknown>,
 ) {
   const app = await build({ ...config, keys: auth0Keys(config.issuer), logger: { level: config.logLevel } });
@@ -148,4 +148,5 @@ export async function run(
     });
   }
   await app.listen({ port: config.port, host: config.host });
+  return app;
 }

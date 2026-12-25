@@ -35,8 +35,9 @@ Each service has its own `package.json`. What services share moved to
 
 ### Data
 
-- `sub` is mapped to our own user ID on the first request. Other services will only
-  ever know that ID, so changing the identity provider stays possible.
+- `sub` is mapped to our own user ID on the first request. Records that last, such as
+  orders, use that ID, so changing the identity provider stays possible. A cart is
+  the exception (ADR-008).
 - The running service can't change tables. Migrations use a separate account.
 - Rules across rows (one default address, 20 at most) are kept by locking the
   person's row, and the single default also by a unique index.
@@ -47,8 +48,8 @@ Each service has its own `package.json`. What services share moved to
 - A service can't see a removed permission until the access token expires. Keep its
   lifetime short, an hour or less. Suspension works at once, because the service
   looks it up.
-- Suspension covers this service only. Others need to check it when they exist
-  (Phase 5 onwards).
+- Suspension covers this service only. Checkout must check it too (Phase 6);
+  a cart alone does no harm (ADR-008).
 - There is no rate limit yet. The service must not be reachable from the internet
   until the gateway (Phase 10) or its own limit exists.
 

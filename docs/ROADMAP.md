@@ -1,7 +1,7 @@
 # NexaCommerce Implementation Roadmap
 
-- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service) and 4 (Product Service) are code complete, awaiting a check with a real tenant
-- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 4 are CODE COMPLETE;
+- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service) and 5 (Cart Service) are code complete, awaiting a check with a real tenant
+- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 5 are CODE COMPLETE;
   all remaining application and infrastructure phases are NOT YET IMPLEMENTED
 - **Last reviewed:** 2026-12-25
 
@@ -77,7 +77,10 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Unpublished products cannot leak; admin mutations require permissions; query plans/indexes are reviewed with representative data; fixture fallback is removed intentionally; Redis is added only through ADR evidence.
 - **Git checkpoint:** `feat(product): deliver catalog and product administration`
 
-## Phase 5 — Cart Service
+## Phase 5 — Cart Service (CODE COMPLETE)
+
+> Implemented and tested with a real PostgreSQL, a local identity provider and a browser.
+> A check with a real Auth0 tenant is open, as for Phases 2 to 4.
 
 - **Objective:** Add a durable authenticated cart while keeping price and stock authority outside Cart.
 - **Concepts learned:** Aggregate invariants, idempotent updates, optimistic concurrency, stale data, API composition, expiry/privacy.

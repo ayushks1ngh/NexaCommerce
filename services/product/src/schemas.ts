@@ -44,8 +44,12 @@ const paging = {
   limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100, default: 24 })),
   cursor: Type.Optional(Type.String({ maxLength: 200, pattern: "^[\\w-]+$" })),
 };
+const UUID = "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 export const ProductSearch = Type.Object(
   {
+    ids: Type.Optional(
+      Type.String({ pattern: `^${UUID}(,${UUID}){0,99}$`, description: "Only these products, separated by commas. Unpublished ones are left out" }),
+    ),
     q: Type.Optional(line(100, "Words to look for in the name, the article number and the description. All must occur.")),
     category: Type.Optional(Slug),
     minPrice: Type.Optional(Amount),
@@ -95,9 +99,6 @@ export const ProductChanges = Type.Partial(Type.Object(editable), { ...closed, m
 export type ProductChanges = Static<typeof ProductChanges>;
 export const Publication = Type.Object({ published: Type.Boolean() }, closed);
 export const ProductId = Type.Object({ productId: Id });
-export const IfMatch = Type.Object({
-  "if-match": Type.Optional(Type.String({ pattern: '^"[0-9]{1,9}"$', description: 'The version you changed, for example "3"' })),
-});
 
 const category = { name: line(80), slug: Slug, position: Type.Integer({ minimum: 0, maximum: 10_000 }) };
 export const AdminCategory = Type.Object({ id: Id, ...category });

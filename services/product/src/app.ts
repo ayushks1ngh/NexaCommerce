@@ -1,4 +1,4 @@
-import { createService, problems, type ServiceOptions } from "@nexacommerce/service-kit";
+import { createService, IfMatch, problems, versionIn, type ServiceOptions } from "@nexacommerce/service-kit";
 import { sql } from "drizzle-orm";
 import type { FastifyReply } from "fastify";
 import { Type } from "typebox";
@@ -62,8 +62,6 @@ export async function buildApp({ db, ...options }: ServiceOptions & { db: Db }) 
     reply.header("etag", `"${row.version}"`);
     return adminView(row);
   };
-  const versionOf = (headers: { "if-match"?: string }) =>
-    headers["if-match"] === undefined ? undefined : Number(headers["if-match"].slice(1, -1));
 
   app.get(
     "/v1/admin/products",
@@ -98,13 +96,13 @@ export async function buildApp({ db, ...options }: ServiceOptions & { db: Db }) 
     {
       schema: {
         ...staff("Change some fields of a product. With If-Match, only if nobody else changed it"),
-        params: S.ProductId, headers: S.IfMatch, body: S.ProductChanges,
+        params: S.ProductId, headers: IfMatch, body: S.ProductChanges,
         response: { 200: S.AdminProduct, ...problems(400, 401, 403, 404, 409, 412, 422) },
       },
     },
     async (req, reply) => {
       caller(req, "products:write");
-      return versioned(reply, await P.changeProduct(db, req.params.productId, req.body, versionOf(req.headers)));
+      return versioned(reply, await P.changeProduct(db, req.params.productId, req.body, versionIn(req.headers)));
     },
   );
   app.post(
@@ -112,13 +110,13 @@ export async function buildApp({ db, ...options }: ServiceOptions & { db: Db }) 
     {
       schema: {
         ...staff("Show a product to customers, or withdraw it", "products:publish"),
-        params: S.ProductId, headers: S.IfMatch, body: S.Publication,
+        params: S.ProductId, headers: IfMatch, body: S.Publication,
         response: { 200: S.AdminProduct, ...problems(400, 401, 403, 404, 412, 422) },
       },
     },
     async (req, reply) => {
       caller(req, "products:publish");
-      return versioned(reply, await P.setPublished(db, req.params.productId, req.body.published, versionOf(req.headers)));
+      return versioned(reply, await P.setPublished(db, req.params.productId, req.body.published, versionIn(req.headers)));
     },
   );
 

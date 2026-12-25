@@ -15,16 +15,18 @@ export type FieldErrors = Record<string, string>;
 export type Refusal = { ok: false; code: string; errors: FieldErrors };
 export type Result<T> = { ok: true; data: T } | Refusal;
 
-export type Method = "GET" | "POST" | "PATCH" | "DELETE";
+export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 type Options = { body?: object; headers?: Record<string, string> };
+/** `inAction`: a form action is asking, so the token may be renewed. Changes always come from one. */
+type UserOptions = Options & { inAction?: boolean };
 
 /** Call a service as the signed-in person. */
 export async function callAsUser<T>(
   method: Method,
   url: string,
-  options: Options = {}
+  { inAction = method !== "GET", ...options }: UserOptions = {}
 ): Promise<Result<T>> {
-  const token = await accessToken(method !== "GET");
+  const token = await accessToken(inAction);
   return call(method, url, {
     ...options,
     headers: { ...options.headers, authorization: `Bearer ${token}` },

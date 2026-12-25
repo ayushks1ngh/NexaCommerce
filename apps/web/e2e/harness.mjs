@@ -89,7 +89,8 @@ export async function launch({ services = [] } = {}) {
       async start() {
         execFileSync(process.execPath, ["dist/db/migrate.js"], { cwd, env: { MIGRATION_DATABASE_URL: at("owner") }, stdio: "pipe" });
         child = start(["dist/server.js"], { ...trust, DATABASE_URL: at("app"), AUTH0_DOMAIN: PROVIDER,
-          AUTH0_AUDIENCE: AUDIENCE, PORT: String(servicePort) }, cwd);
+          AUTH0_AUDIENCE: AUDIENCE, PORT: String(servicePort),
+          ...(name === "cart" && { PRODUCT_SERVICE_URL: running.product.url }) }, cwd);
         await ready(`${this.url}/health/ready`);
       },
       async stop() {
@@ -110,6 +111,7 @@ export async function launch({ services = [] } = {}) {
     AUTH0_SECRET: randomBytes(32).toString("hex"), APP_BASE_URL: base,
     ...(services.length > 0 && { AUTH0_AUDIENCE: AUDIENCE }),
     ...(running.user && { USER_SERVICE_URL: running.user.url }),
+    ...(running.cart && { CART_SERVICE_URL: running.cart.url }),
     ...(running.product && { PRODUCT_SERVICE_URL: running.product.url }),
   });
   await ready(base);

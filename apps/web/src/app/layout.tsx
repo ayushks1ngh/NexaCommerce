@@ -6,6 +6,7 @@ import { NavLink } from "./_components/nav-link";
 import { Container } from "./_components/container";
 import { UserMenu } from "./_components/user-menu";
 import { isAuthConfigured } from "@/lib/auth/config";
+import { hasCart } from "@/lib/cart/client";
 import { getUser } from "@/lib/auth/session";
 import "./globals.css";
 
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 // the rest of the shell stays static.
 async function SessionMenu() {
   const user = await getUser();
-  return <UserMenu user={user} canSignIn={isAuthConfigured()} />;
+  return <UserMenu user={user} canSignIn={isAuthConfigured()} hasCart={hasCart()} />;
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

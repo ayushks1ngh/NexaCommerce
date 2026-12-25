@@ -57,5 +57,6 @@ it("checkAccess covers nested paths but not lookalikes", () => {
   expect(checkAccess("/admin/orders", null)).toBe("sign-in");
   expect(checkAccess("/admin/orders", customer)).toBe("forbidden");
   expect(checkAccess("/account", customer)).toBe("allowed");
+  expect(checkAccess("/cart", null)).toBe("sign-in");
   expect(checkAccess("/administration", null)).toBe("allowed");
 });
