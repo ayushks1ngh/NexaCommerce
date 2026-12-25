@@ -1,0 +1,25 @@
+{
+  "name": "@nexacommerce/product-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
+    "seed": "tsx --env-file-if-exists=.env src/seed.ts",
+    "db:generate": "drizzle-kit generate",
+    "openapi": "tsx src/write-openapi.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nexacommerce/service-kit": "0.1.0",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.10",
+    "postgres": "4.3.0",
+    "typebox": "1.4.12"
+  }
+}

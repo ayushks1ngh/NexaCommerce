@@ -1,108 +1,23 @@
-import { randomUUID } from "node:crypto";
-import swagger from "@fastify/swagger";
-import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
-import { Ajv } from "ajv";
-import addFormatsModule from "ajv-formats";
+import { createService, problems as anyProblems, type ServiceOptions } from "@nexacommerce/service-kit";
 import { sql } from "drizzle-orm";
-import fastify, { LogController, type FastifyBaseLogger, type FastifyRequest } from "fastify";
-import type { JWTVerifyGetKey } from "jose";
+import type { FastifyRequest } from "fastify";
 import { Type } from "typebox";
 import { addAddress, changeAddress, getAddress, listAddresses, removeAddress } from "./addresses.js";
-import { authenticator, requirePermission, type Caller } from "./auth.js";
 import type { Db } from "./db/client.js";
-import { describe, handleErrors, Problem } from "./problem.js";
 import * as S from "./schemas.js";
 import { changeProfile, changeStatus, currentUser, searchUsers } from "./users.js";
 
-export type AppOptions = {
-  db: Db;
-  issuer: string;
-  audience: string;
-  keys: JWTVerifyGetKey;
-  logger?: FastifyBaseLogger | { level: string; stream?: { write(line: string): void } } | false;
-};
-
-// A body must have the right types as sent. An address is always text, so there
-// "20" may become 20. Neither drops unknown fields silently, as Fastify would.
-const addFormats = addFormatsModule.default;
-const bodyChecks = new Ajv({ allErrors: true });
-const addressChecks = new Ajv({ allErrors: true, coerceTypes: true, useDefaults: true });
-addFormats(bodyChecks);
-addFormats(addressChecks);
-
-export async function buildApp(options: AppOptions) {
-  const { db } = options;
-  const app = fastify({
-    logger: options.logger ?? false,
-    // The default request log has the full address, search text included.
-    logController: new LogController({ disableRequestLogging: true }),
-    bodyLimit: 16 * 1024,
-    // One ID follows a request through every service. Only a harmless one is kept.
-    genReqId: (req) => {
-      const given = req.headers["x-request-id"];
-      return typeof given === "string" && /^[\w-]{8,64}$/.test(given) ? given : randomUUID();
-    },
-  }).withTypeProvider<TypeBoxTypeProvider>();
-
-  app.setValidatorCompiler(({ schema, httpPart }) => (httpPart === "body" ? bodyChecks : addressChecks).compile(schema as object));
-  handleErrors(app);
-
-  app.addHook("onRequest", async (req, reply) => {
-    reply.header("x-request-id", req.id);
-    reply.header("cache-control", "no-store"); // personal data
-    reply.header("x-content-type-options", "nosniff");
+export async function buildApp({ db, ...options }: ServiceOptions & { db: Db }) {
+  const { app, caller } = await createService(options, {
+    title: "NexaCommerce User Service",
+    description: "Profiles and addresses. Owner of the user database.",
+    ready: () => db.execute(sql`select 1`),
   });
-  app.addHook("onResponse", async (req, reply) => {
-    req.log.info(
-      { method: req.method, route: req.routeOptions.url ?? "unknown", status: reply.statusCode, ms: Math.round(reply.elapsedTime) },
-      "request",
-    );
-  });
+  // Every route starts here, which also stops suspended accounts, staff included.
+  const me = async (req: FastifyRequest) => currentUser(db, caller(req));
+  const admin = async (req: FastifyRequest, permission: string) => currentUser(db, caller(req, permission));
 
-  app.addSchema(S.Problem);
-  await app.register(swagger, {
-    refResolver: { buildLocalReference: (schema) => String(schema.$id) },
-    openapi: {
-      openapi: "3.1.0",
-      info: { title: "NexaCommerce User Service", version: "1.0.0", description: "Profiles and addresses. Owner of the user database." },
-      components: { securitySchemes: { accessToken: { type: "http", scheme: "bearer", bearerFormat: "JWT" } } },
-    },
-  });
-
-  // --- Health: for whatever runs the service, so no sign-in ---
-
-  app.get("/health/live", { schema: { hide: true } }, async () => ({ status: "ok" }));
-  app.get("/health/ready", { schema: { hide: true } }, async (req) => {
-    try {
-      await db.execute(sql`select 1`);
-    } catch (error) {
-      req.log.error({ failure: describe(error) }, "database unavailable");
-      throw new Problem(503, "NOT_READY", "The database can't be reached.");
-    }
-    return { status: "ok" };
-  });
-
-  // --- Everything below needs a valid token and an account that isn't suspended ---
-
-  const authenticate = authenticator(options);
-  const callers = new WeakMap<FastifyRequest, Caller>();
-  // Before the content is even read: strangers don't get that far.
-  app.addHook("onRequest", async (req) => {
-    if (req.routeOptions.url?.startsWith("/v1/")) callers.set(req, await authenticate(req));
-  });
-  const me = (req: FastifyRequest) => currentUser(db, callers.get(req)!);
-  const admin = (req: FastifyRequest, permission: string) => {
-    requirePermission(callers.get(req)!, permission);
-    return me(req);
-  };
-
-  const problems = (...codes: number[]) =>
-    Object.fromEntries(
-      [401, 403, 500, 503, ...codes].sort().map((code) => [
-        code,
-        { description: "Problem", content: { "application/problem+json": { schema: Type.Ref("Problem#") } } },
-      ]),
-    );
+  const problems = (...codes: number[]) => anyProblems(401, 403, ...codes);
   const about = (tag: string, summary: string) => ({ tags: [tag], summary, security: [{ accessToken: [] }] });
 
   app.get(

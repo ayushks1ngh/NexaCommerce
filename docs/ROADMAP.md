@@ -1,7 +1,7 @@
 # NexaCommerce Implementation Roadmap
 
-- **Document status:** ACTIVE; Phases 2 (Auth0) and 3 (User Service) are code complete, awaiting a check with a real tenant
-- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 and 3 are CODE COMPLETE;
+- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service) and 4 (Product Service) are code complete, awaiting a check with a real tenant
+- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 4 are CODE COMPLETE;
   all remaining application and infrastructure phases are NOT YET IMPLEMENTED
 - **Last reviewed:** 2026-12-25
 
@@ -62,7 +62,11 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Only the service accesses its DB; Auth0 credentials are not stored; ownership is enforced; migrations work from empty DB; logs redact profile/token data; docs/ADR are updated.
 - **Git checkpoint:** `feat(user): add profile and address service`
 
-## Phase 4 — Product Service
+## Phase 4 — Product Service (CODE COMPLETE)
+
+> Implemented and tested with a real PostgreSQL, a local identity provider and a browser.
+> The admin pages still need the check with a real Auth0 tenant (`docs/AUTH0_SETUP.md`).
+> No Redis: the measurements in ADR-007 give no reason for it.
 
 - **Objective:** Replace catalog fixtures with an owned public catalog and minimal admin product/category management.
 - **Concepts learned:** Catalog modeling, publication workflow, pagination/filter/sort, PostgreSQL text search/indexes, optimistic concurrency, cache measurement.

@@ -10,9 +10,10 @@ type FieldProps = {
   label: string;
   name: string;
   error?: string;
+  help?: string;
 } & InputHTMLAttributes<HTMLInputElement>;
 
-export function Field({ label, name, error, required, ...input }: FieldProps) {
+export function Field({ label, name, error, help, required, ...input }: FieldProps) {
   return (
     <div>
       <label htmlFor={name} className="text-sm font-medium">
@@ -24,10 +25,17 @@ export function Field({ label, name, error, required, ...input }: FieldProps) {
         name={name}
         required={required}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${name}-error` : undefined}
+        aria-describedby={
+          [help && `${name}-help`, error && `${name}-error`].filter(Boolean).join(" ") || undefined
+        }
         className={inputStyle}
         {...input}
       />
+      {help && (
+        <p id={`${name}-help`} className="mt-1 text-sm text-muted">
+          {help}
+        </p>
+      )}
       <FieldError name={name} error={error} />
     </div>
   );

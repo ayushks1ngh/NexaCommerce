@@ -2,11 +2,12 @@
 
 The NexaCommerce storefront frontend: a Next.js (App Router) + React + TypeScript
 application with a product catalog, sign-in through Auth0, an account page and an
-admin area. Product data still comes from typed in-repo fixtures. Saved profiles and
-addresses come from the User Service (`services/user`), if it is configured.
+admin area for the catalog. Products come from the Product Service (`services/product`),
+saved profiles and addresses from the User Service (`services/user`). Each is optional:
+pages that need a missing one say so.
 
 See `../../docs/ROADMAP.md` for phase sequencing and `../../docs/LEARNING/PHASE-1.md`
-to `PHASE-3.md` for the learning records.
+to `PHASE-4.md` for the learning records.
 
 ## Requirements
 
@@ -25,7 +26,8 @@ From this directory (`apps/web`):
 npm install
 ```
 
-That is enough to run the storefront without sign-in. To turn sign-in on, follow
+That is enough to run the storefront without sign-in. To see products, start
+`../../services/product` and copy `.env.example` to `.env.local`. To turn sign-in on, follow
 `../../docs/AUTH0_SETUP.md`.
 
 ## Scripts
@@ -38,24 +40,26 @@ That is enough to run the storefront without sign-in. To turn sign-in on, follow
 | Lint | `npm run lint` | ESLint (includes `jsx-a11y` accessibility rules). |
 | Type-check | `npx tsc --noEmit` | Strict TypeScript check. |
 | Test | `npm test` | Run the Vitest unit/component/accessibility suite once. |
-| End-to-end | `npm run test:e2e` | Runs the production build with a local identity provider and the real User Service. First run `npm run build` here and in `services/user`, and start the database: `docker compose -f ../../infrastructure/local/compose.yaml up -d --wait`. Needs `openssl`. |
+| End-to-end | `npm run test:e2e` | Runs the production build with a local identity provider and the real services. First run `npm run build` here, `npm ci && npm run build` in the repository root, and start the database: `docker compose -f ../../infrastructure/local/compose.yaml up -d --wait`. Needs `openssl`. |
 | Test (watch) | `npm run test:watch` | Run Vitest in watch mode. |
 
 ## Routes
 
 - `/` — landing page.
-- `/products` — catalog grid (from fixtures), with loading and empty states.
-- `/products/[slug]` — product detail (statically generated for known fixture slugs).
+- `/products` — catalog with search, category, price range, sorting and paging, all in the address.
+- `/products/[slug]` — product detail.
 - `/account` — needs sign-in. With the User Service: display name and addresses.
 - `/account/addresses/new`, `/account/addresses/[addressId]` — add, change or delete an address.
-- `/admin` — needs the `admin` role; others get a 403.
+- `/admin`, `/admin/products`, `/admin/categories` — manage the catalog. Needs the `admin` role; others get a 403. Saving also
+  needs permissions in the access token.
 - `/auth/login`, `/auth/callback`, `/auth/logout` — handled by the Auth0 SDK in `src/proxy.ts`.
-- Unknown routes/slugs render a custom not-found page.
+- Unknown routes and products show a not-found page. For products, browsers get it with status
+  200 and a `noindex` tag, because the page is streamed (ADR-007).
 
 ## Project layout
 
 ```
-e2e/                                # end-to-end tests: sign-in, account pages
+e2e/                                # end-to-end tests: sign-in, account, catalog
 src/
   proxy.ts                          # auth routes, and access checks before rendering
   app/
@@ -65,20 +69,21 @@ src/
     not-found.tsx                   # custom 404 UI
     _components/                    # shared UI primitives (Container, Card, Button, NavLink)
     products/
-      page.tsx                      # catalog grid
-      loading.tsx                   # catalog loading UI
-      _components/product-card.tsx  # catalog card
+      page.tsx                      # catalog
+      _components/                  # card, picture, search form
       [slug]/page.tsx               # product detail
     account/, admin/                # protected pages
     forbidden.tsx                   # custom 403 UI
     sign-in-error/                  # failed or unavailable sign-in
   lib/
     auth/                           # settings, user and roles, access rules, session
+    services/                       # service addresses, and how they are called
     users/                          # User Service client (server only), address form
     format.ts                       # money formatter
     products/
-      types.ts                      # Product/Category/Money types
-      fixtures.ts                   # in-repo typed fixture data (removed when the Product Service exists)
+      catalog.ts                    # what customers see, kept for a minute
+      admin.ts                      # what staff see and change, never cached
+      search.ts, product-form.ts    # address bar and form values
   types/                            # local type augmentations
 ```
 
@@ -86,5 +91,5 @@ src/
 
 - Money is stored as `{ amount: string, currency: string }` (decimal string, never a
   float) per `../../docs/API.md`; it is parsed only at the display boundary.
-- Fixtures are static typed data, **not** a mock server or API, and are intended to be
-  removed once the Product Service is implemented (roadmap Phase 4).
+- After staff change something, this server drops its cached catalog at once. Other servers
+  follow within a minute.

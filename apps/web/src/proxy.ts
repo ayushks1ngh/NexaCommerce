@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkAccess } from "@/lib/auth/access";
 import { auth0 } from "@/lib/auth/auth0";
-import { userServiceConfig } from "@/lib/auth/config";
 import { toUser } from "@/lib/auth/user";
+import { servicesConfig } from "@/lib/services/config";
 
 // Serves /auth/login, /auth/callback and /auth/logout, extends active sessions,
 // and turns away visitors who may not see a page before it starts rendering.
@@ -18,7 +18,7 @@ export async function proxy(request: NextRequest) {
 
   const session = await auth0?.getSession(request);
   let access = checkAccess(pathname, session ? toUser(session.user) : null);
-  if (access === "allowed" && auth0 && userServiceConfig()) {
+  if (access === "allowed" && auth0 && servicesConfig().audience) {
     // Renew the access token here if needed: a page can't store the new one, and
     // with rotating refresh tokens a lost one ends the session.
     try {

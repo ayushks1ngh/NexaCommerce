@@ -1,7 +1,7 @@
 # NexaCommerce Data Architecture
 
 - **Document status:** ACTIVE baseline
-- **Implementation status:** User Service IMPLEMENTED (`services/user/src/db/schema.ts`); the rest NOT YET IMPLEMENTED
+- **Implementation status:** User and Product Service IMPLEMENTED (`services/*/src/db/schema.ts`); the rest NOT YET IMPLEMENTED
 - **Design maturity:** For the other services, preliminary entity outlines
 - **Last reviewed:** 2026-12-25
 
@@ -63,13 +63,13 @@ Fields are conceptual and may evolve. All durable entities normally have opaque 
 
 ### Product — Product Service
 
-- SKU (unique business key), name, slug, description, price amount/currency, publication status, media references, attributes, category associations, timestamps/version.
-- Inventory is not stored as an authoritative product field. Publication requires defined completeness rules.
+- SKU (unique business key), name, slug, description, price amount/currency, draft/published status, one picture (address and description), one category, timestamps/version. Attributes, several pictures and several categories wait for a need.
+- Inventory is not stored as an authoritative product field. Everything a customer sees is required from the start, so any draft can be published.
 
 ### Category — Product Service
 
-- Name, slug, description, optional parent category ID, display order, status.
-- Hierarchy depth/cycle rules are implementation decisions; do not design an unrestricted taxonomy prematurely.
+- Name, slug, display order. A flat list; a hierarchy waits for a catalog that needs one.
+- Can't be deleted while products use it.
 
 ### Review — Product Service initially, post-MVP
 

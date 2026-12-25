@@ -2,8 +2,8 @@
 
 import { useActionState } from "react";
 import { Button } from "@/app/_components/button";
+import { Field } from "@/app/_components/field";
 import { saveName } from "../actions";
-import { Field } from "./field";
 
 export function NameForm({ name }: { name: string }) {
   const [state, submit, pending] = useActionState(saveName, { name });

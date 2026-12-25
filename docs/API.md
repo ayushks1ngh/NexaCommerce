@@ -1,7 +1,7 @@
 # NexaCommerce API Contract Baseline
 
 - **Document status:** ACTIVE baseline
-- **Implementation status:** User Service IMPLEMENTED (`services/user/openapi.json` is its contract); the rest NOT YET IMPLEMENTED
+- **Implementation status:** User and Product Service IMPLEMENTED (contracts: `services/user/openapi.json`, `services/product/openapi.json`); the rest NOT YET IMPLEMENTED
 - **Scope:** Contract conventions and restrained endpoint outline; not a complete OpenAPI specification
 - **Last reviewed:** 2026-12-25
 
@@ -105,9 +105,9 @@ Cursor pagination is the recommended default for changing/high-volume collection
 
 ### Filtering, searching, and sorting
 
-- Explicit allowlists only: `categoryId`, `minPrice`, `maxPrice`, `availability`, `status`.
+- Explicit allowlists only: for products `category` (its slug), `minPrice`, `maxPrice`, and for staff `status`. `availability` waits for the Inventory Service.
 - Search uses `q=<term>` with documented matching behavior; it is not promised as a search-engine query language.
-- Sort uses `sort=price` or `sort=-createdAt`; stable tie-break by ID.
+- Sort uses `sort=price` or `sort=-publishedAt`; stable tie-break by ID.
 - Invalid/unsupported filters and sort fields return `400`, rather than being silently ignored.
 
 ## 6. Versioning
@@ -120,7 +120,7 @@ Cursor pagination is the recommended default for changing/high-volume collection
 
 ## 7. Initial endpoint outline
 
-Except for the User Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
+Except for the User and Product Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
 
 ### User Service (implemented)
 
@@ -135,17 +135,20 @@ The exact contract is `services/user/openapi.json`.
 | `GET /v1/admin/users` | `users:read` | Search application profiles |
 | `PATCH /v1/admin/users/{userId}/status` | `users:write` | Suspend/restore application access; not Auth0 credentials |
 
-### Product Service
+### Product Service (implemented)
+
+The exact contract is `services/product/openapi.json`.
 
 | Method/path | Access | Purpose |
 |---|---|---|
 | `GET /v1/products` | Public | Browse/search/filter published products |
-| `GET /v1/products/{productId}` | Public | View a published product |
+| `GET /v1/products/{idOrSlug}` | Public | View a published product |
 | `GET /v1/categories` | Public | List browsable categories |
-| `POST /v1/admin/products` | `products:write` | Create product draft |
-| `GET/PATCH /v1/admin/products/{productId}` | Admin product permission | Read/update product including unpublished state |
+| `GET/POST /v1/admin/products` | `products:write` | List all products/create a draft |
+| `GET/PATCH /v1/admin/products/{productId}` | `products:write` | Read/update product including unpublished state; `If-Match` guards against overwriting |
 | `POST /v1/admin/products/{productId}/publication` | `products:publish` | Apply an explicit publish/unpublish transition |
-| `POST/PATCH /v1/admin/categories...` | `products:write` | Minimal category management; exact routes TBD |
+| `GET/POST /v1/admin/categories` | `products:write` | List/create categories |
+| `PATCH/DELETE /v1/admin/categories/{categoryId}` | `products:write` | Change a category, or delete an empty one |
 
 Review endpoints are post-MVP and may remain in Product Service initially: `GET /v1/products/{id}/reviews`, `POST /v1/products/{id}/reviews`, and permitted update/moderation routes. Split only if responsibility/scale warrants it.
 

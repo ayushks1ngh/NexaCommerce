@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { ActionButton } from "@/app/_components/action-button";
 import { Card } from "@/app/_components/card";
 import { countryName } from "@/lib/users/countries";
 import type { Address } from "@/lib/users/types";
 import { makeDefault } from "../actions";
-import { ActionButton } from "./action-button";
 
 export function AddressCard({ address }: { address: Address }) {
   const { id, recipientName, line1, line2, city, region, postalCode } = address;

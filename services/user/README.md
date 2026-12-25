@@ -8,11 +8,13 @@ keeps what the shop needs to know about them. The contract is
 ## Run it
 
 Needs Node 22.12 or newer, Docker, and an API in Auth0
-([setup](../../docs/AUTH0_SETUP.md#5-api-for-the-user-service)).
+([setup](../../docs/AUTH0_SETUP.md#5-api-for-the-services)). From the repository root:
 
 ```bash
-docker compose -f ../../infrastructure/local/compose.yaml up -d --wait
+docker compose -f infrastructure/local/compose.yaml up -d --wait
 npm ci
+npm run build -w packages/service-kit
+cd services/user
 cp .env.example .env    # fill in AUTH0_DOMAIN
 npm run migrate
 npm run dev             # http://127.0.0.1:4001/health/ready

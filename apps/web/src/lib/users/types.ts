@@ -15,6 +15,3 @@ export type Address = Omit<AddressInput, "isDefault"> & {
   id: string;
   isDefault: boolean;
 };
-
-/** A message per field name. */
-export type FieldErrors = Record<string, string>;

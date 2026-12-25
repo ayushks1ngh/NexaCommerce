@@ -1,8 +1,5 @@
-import { writeFileSync } from "node:fs";
+import { writeContract } from "@nexacommerce/service-kit";
 import { buildApp } from "./app.js";
 
-// `npm run openapi` writes the contract that clients are built against. A test
-// fails when the file no longer matches the code.
-const app = await buildApp({ db: undefined as never, issuer: "", audience: "", keys: undefined as never });
-await app.ready();
-writeFileSync(new URL("../openapi.json", import.meta.url), `${JSON.stringify(app.swagger(), null, 2)}\n`);
+// A test fails when the file no longer matches the code.
+await writeContract((options) => buildApp({ ...options, db: undefined as never }), new URL("../openapi.json", import.meta.url));

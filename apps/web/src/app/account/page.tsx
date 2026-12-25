@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
-import { getAddresses, getProfile, hasUserService, unlessDown } from "@/lib/users/client";
+import { unlessDown } from "@/lib/services/client";
+import { getAddresses, getProfile, hasUserService } from "@/lib/users/client";
 import { AddressCard } from "./_components/address-card";
 import { NameForm } from "./_components/name-form";
 

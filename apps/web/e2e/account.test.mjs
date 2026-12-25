@@ -9,7 +9,7 @@ import { people } from "./identity-provider.mjs";
 
 let app, browser, idp;
 before(async () => {
-  app = await launch({ userService: true });
+  app = await launch({ services: ["user"] });
   ({ browser, idp } = app);
 });
 after(() => app?.stop());
@@ -23,23 +23,7 @@ async function newCustomer() {
   people[who] = { sub: `auth0|${who}`, name: "Riley New", email: `${who}@example.com`, email_verified: true };
   const b = browser();
   await b.signIn(who);
-  const read = async (path) => (await b.visit(path)).text();
-  /** Fill in and send the form on `path` whose button says `button`. */
-  const submit = async (path, button, fields = {}, nth = 0) => {
-    const forms = (await read(path)).split("<form").slice(1).map((f) => f.split("</form>")[0]);
-    const form = forms.filter((f) => f.includes(button))[nth];
-    assert.ok(form, `no form "${button}" on ${path}`);
-    const body = new FormData();
-    for (const [input] of form.matchAll(/<input type="hidden"[^>]*>/g)) {
-      const attribute = (name) => new RegExp(` ${name}="([^"]*)"`).exec(input)?.[1] ?? "";
-      const plain = attribute("value").replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
-      body.append(attribute("name"), plain);
-    }
-    for (const [name, value] of Object.entries(fields)) body.append(name, value);
-    const res = await b.visit(path, { method: "POST", body });
-    return { status: res.status, location: res.headers.get("location"), html: await res.text() };
-  };
-  return { ...b, who, read, submit };
+  return { ...b, who };
 }
 
 const address = {
@@ -182,9 +166,9 @@ test("a suspended customer is told so, and can't change anything", async () => {
   const form = await c.read(NEW);
   assert.match(form, /Save address/);
   const staff = { headers: { authorization: `Bearer ${idp.apiToken(app.audience, "auth0|staff", { permissions: ["users:read", "users:write"] })}`, "content-type": "application/json" } };
-  const found = await fetch(`${app.service.url}/v1/admin/users?q=${c.who}`, staff).then((r) => r.json());
+  const found = await fetch(`${app.services.user.url}/v1/admin/users?q=${c.who}`, staff).then((r) => r.json());
   assert.equal(found.items.length, 1);
-  const suspended = await fetch(`${app.service.url}/v1/admin/users/${found.items[0].id}/status`, {
+  const suspended = await fetch(`${app.services.user.url}/v1/admin/users/${found.items[0].id}/status`, {
     ...staff, method: "PATCH", body: JSON.stringify({ status: "suspended", reason: "test" }),
   });
   assert.equal(suspended.status, 200);
@@ -205,13 +189,13 @@ test("tokens stay out of pages and logs", async () => {
 test("without the User Service the account page still works, and says what is missing", async () => {
   const c = await newCustomer();
   await c.submit(NEW, "Save address", address);
-  await app.service.stop();
+  await app.services.user.stop();
   const html = await c.read("/account");
   assert.match(html, /Riley New/);
   assert.match(html, /be shown right now/);
   const { html: form } = await c.submit(NEW, "Save address", { ...address, city: "Kept City" });
   assert.match(form, /save this right now/);
   assert.match(form, /value="Kept City"/);
-  await app.service.start();
+  await app.services.user.start();
   assert.match(await c.read("/account"), /Main Street/);
 });

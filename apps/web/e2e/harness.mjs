@@ -1,5 +1,5 @@
 // Starts what the end-to-end tests need: the production build, a local identity
-// provider and, if asked for, the User Service on its test database.
+// provider and the services asked for, each on its test database.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -22,12 +22,27 @@ const freePort = () =>
     });
   });
 
-export async function launch({ userService = false } = {}) {
+/** What the form on this page would send: its hidden fields, and `fields`. */
+export function formBody(html, button, fields = {}, nth = 0) {
+  const forms = html.split("<form").slice(1).map((f) => f.split("</form>")[0]);
+  const form = forms.filter((f) => f.includes(button))[nth];
+  assert.ok(form, `no form "${button}"`);
+  const body = new FormData();
+  for (const [input] of form.matchAll(/<input type="hidden"[^>]*>/g)) {
+    const attribute = (name) => new RegExp(` ${name}="([^"]*)"`).exec(input)?.[1] ?? "";
+    const plain = attribute("value").replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+    body.append(attribute("name"), plain);
+  }
+  for (const [name, value] of Object.entries(fields)) body.append(name, value);
+  return body;
+}
+
+export async function launch({ services = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "nexa-e2e-"));
   const [key, cert] = [join(dir, "key.pem"), join(dir, "cert.pem")];
   execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", `/CN=${PROVIDER}`,
     "-addext", `subjectAltName=DNS:${PROVIDER}`, "-keyout", key, "-out", cert], { stdio: "ignore" });
-  const [port, idpPort, servicePort] = [await freePort(), await freePort(), await freePort()];
+  const [port, idpPort] = [await freePort(), await freePort()];
   const base = `http://localhost:${port}`;
   const clientSecret = randomBytes(24).toString("hex");
   const idp = await startIdentityProvider({
@@ -64,28 +79,38 @@ export async function launch({ userService = false } = {}) {
     throw new Error(`${url} did not start:\n${output.log}`);
   }
 
-  const service = {
-    url: `http://127.0.0.1:${servicePort}`,
-    async start() {
-      const at = (user) => `postgres://${user}:local-only@127.0.0.1:${process.env.POSTGRES_PORT ?? 55440}/user_service_test`;
-      const cwd = join(import.meta.dirname, "../../../services/user");
-      execFileSync(process.execPath, ["dist/db/migrate.js"], { cwd, env: { MIGRATION_DATABASE_URL: at("user_owner") }, stdio: "pipe" });
-      service.child = start(["dist/server.js"], { ...trust, DATABASE_URL: at("user_app"), AUTH0_DOMAIN: PROVIDER,
-        AUTH0_AUDIENCE: AUDIENCE, PORT: String(servicePort) }, cwd);
-      await ready(`${service.url}/health/ready`);
-    },
-    async stop() {
-      const ended = new Promise((resolve) => service.child.once("exit", resolve));
-      service.child.kill();
-      await ended;
-    },
-  };
+  /** The real service `name`, on its test database. */
+  function service(name, servicePort) {
+    const at = (role) => `postgres://${name}_${role}:local-only@127.0.0.1:${process.env.POSTGRES_PORT ?? 55440}/${name}_service_test`;
+    const cwd = join(import.meta.dirname, "../../../services", name);
+    let child;
+    return {
+      url: `http://127.0.0.1:${servicePort}`,
+      async start() {
+        execFileSync(process.execPath, ["dist/db/migrate.js"], { cwd, env: { MIGRATION_DATABASE_URL: at("owner") }, stdio: "pipe" });
+        child = start(["dist/server.js"], { ...trust, DATABASE_URL: at("app"), AUTH0_DOMAIN: PROVIDER,
+          AUTH0_AUDIENCE: AUDIENCE, PORT: String(servicePort) }, cwd);
+        await ready(`${this.url}/health/ready`);
+      },
+      async stop() {
+        const ended = new Promise((resolve) => child.once("exit", resolve));
+        child.kill();
+        await ended;
+      },
+    };
+  }
 
-  if (userService) await service.start();
+  const running = {};
+  for (const name of services) {
+    running[name] = service(name, await freePort());
+    await running[name].start();
+  }
   start([...NEXT, "-p", String(port)], {
     ...trust, AUTH0_DOMAIN: PROVIDER, AUTH0_CLIENT_ID: "nexa-test", AUTH0_CLIENT_SECRET: clientSecret,
     AUTH0_SECRET: randomBytes(32).toString("hex"), APP_BASE_URL: base,
-    ...(userService && { AUTH0_AUDIENCE: AUDIENCE, USER_SERVICE_URL: service.url }),
+    ...(services.length > 0 && { AUTH0_AUDIENCE: AUDIENCE }),
+    ...(running.user && { USER_SERVICE_URL: running.user.url }),
+    ...(running.product && { PRODUCT_SERVICE_URL: running.product.url }),
   });
   await ready(base);
 
@@ -116,11 +141,18 @@ export async function launch({ userService = false } = {}) {
       const toProvider = (await visit(`/auth/login?${query}`)).headers.get("location");
       return visit(await authorize(toProvider));
     };
-    return { jar, visit, authorize, signIn };
+    const read = async (path) => (await visit(path)).text();
+    /** Send the form on `path` whose button says `button`, as a browser without JavaScript does. */
+    const submit = async (path, button, fields = {}, nth = 0) => {
+      const body = formBody(await read(path), button, fields, nth);
+      const res = await visit(path, { method: "POST", body });
+      return { status: res.status, location: res.headers.get("location"), html: await res.text() };
+    };
+    return { jar, visit, authorize, signIn, read, submit };
   }
 
   return {
-    audience: AUDIENCE, base, browser, clientSecret, idp, output, service,
+    audience: AUDIENCE, base, browser, clientSecret, idp, output, services: running,
     /** The same build without any settings. */
     async startBare() {
       const barePort = await freePort();
