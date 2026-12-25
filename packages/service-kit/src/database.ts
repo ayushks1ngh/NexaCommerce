@@ -17,6 +17,9 @@ export function connect<S extends Record<string, unknown>>(name: string, url: st
 export async function runMigrations(url: string, migrationsFolder: string) {
   const client = postgres(url, { max: 1, onnotice: () => {} });
   try {
+    // Two deployments at once: the second waits, then finds nothing left to do. The
+    // lock ends with the connection.
+    await client`select pg_advisory_lock(hashtext('migrations'))`;
     await migrate(drizzle(client), { migrationsFolder });
   } finally {
     await client.end();

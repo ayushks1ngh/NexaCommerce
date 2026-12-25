@@ -1,8 +1,8 @@
 # NexaCommerce High-Level Architecture
 
 - **Document status:** DECIDED baseline where backed by ADRs; otherwise PLANNED/PROPOSED
-- **System status:** frontend, sign-in, User Service and Product Service IMPLEMENTED
-  (Phases 1 to 4); other services and all production infrastructure NOT YET IMPLEMENTED
+- **System status:** frontend, sign-in, User, Product and Cart Service IMPLEMENTED
+  (Phases 1 to 5); other services and all production infrastructure NOT YET IMPLEMENTED
 - **Last reviewed:** 2026-12-25
 
 ## 1. Status vocabulary
@@ -20,9 +20,10 @@ The architecture must support a trustworthy purchase path, explicit business/dat
 
 ### 3.1 Current state
 
-- `apps/web`: the Next.js storefront, with account and admin pages. Sign-in through Auth0.
-- `services/user` and `services/product`: two Fastify services, each with its own PostgreSQL
-  database that nobody else can connect to. Only the web server calls them.
+- `apps/web`: the Next.js storefront, with account, cart and admin pages. Sign-in through Auth0.
+- `services/user`, `services/product` and `services/cart`: Fastify services, each with its own
+  PostgreSQL database that nobody else can connect to. The web server calls them, and the cart
+  asks the Product Service for names and prices.
 - `packages/service-kit`: what the services share (ADR-007).
 - GitHub Actions runs every test. `infrastructure/local` has PostgreSQL for development.
 

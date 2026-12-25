@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { MessagePage } from "@/app/_components/message-page";
 import { formatMoney } from "@/lib/format";
 import { getProduct, hasCatalog } from "@/lib/products/catalog";
 import { unlessDown } from "@/lib/services/client";
+import { AddToCart } from "../_components/add-to-cart";
 import { ProductImage } from "../_components/product-image";
 
 // Nothing is sent before the product is known.
@@ -54,6 +56,9 @@ export default async function ProductPage(props: Props) {
         <p className="mt-2 text-sm text-muted">Article number: {product.sku}</p>
         <p className="mt-6 whitespace-pre-line break-words text-base leading-7">{product.description}</p>
         <p className="mt-8 text-2xl font-semibold">{formatMoney(product.price)}</p>
+        <Suspense fallback={null}>
+          <AddToCart productId={product.id} path={`/products/${product.slug}`} />
+        </Suspense>
       </div>
     </article>
   );

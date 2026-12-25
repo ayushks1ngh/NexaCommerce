@@ -1,5 +1,5 @@
 import { Problem } from "@nexacommerce/service-kit";
-import { and, asc, desc, eq, getTableColumns, gte, lte, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, inArray, lte, sql, type SQL } from "drizzle-orm";
 import { explain } from "./conflicts.js";
 import { decodeCursor, encodeCursor } from "./cursor.js";
 import type { PgColumn } from "drizzle-orm/pg-core";
@@ -92,6 +92,7 @@ export function searchPublished(db: Db, s: ProductSearch) {
     [
       published,
       matches(s.q),
+      s.ids ? inArray(products.id, s.ids.split(",")) : undefined,
       s.category ? eq(categories.slug, s.category) : undefined,
       s.minPrice ? gte(products.priceAmount, s.minPrice) : undefined,
       s.maxPrice ? lte(products.priceAmount, s.maxPrice) : undefined,

@@ -55,7 +55,7 @@ async function Catalog({ searchParams }: { searchParams: Promise<SearchParams> }
       ) : (
         <ul role="list" className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((product) => (
-            <li key={product.id} className="grid">
+            <li key={product.id} className="grid grid-cols-1">
               <ProductCard product={product} />
             </li>
           ))}

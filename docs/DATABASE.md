@@ -1,7 +1,7 @@
 # NexaCommerce Data Architecture
 
 - **Document status:** ACTIVE baseline
-- **Implementation status:** User and Product Service IMPLEMENTED (`services/*/src/db/schema.ts`); the rest NOT YET IMPLEMENTED
+- **Implementation status:** User, Product and Cart Service IMPLEMENTED (`services/*/src/db/schema.ts`); the rest NOT YET IMPLEMENTED
 - **Design maturity:** For the other services, preliminary entity outlines
 - **Last reviewed:** 2026-12-25
 
@@ -79,14 +79,15 @@ Fields are conceptual and may evolve. All durable entities normally have opaque 
 
 ### Cart — Cart Service
 
-- Owner user ID, status (`active`, `converted`, `expired` as preliminary states), currency, expiry/activity timestamps, version.
-- At most one active cart per owner/currency is a possible initial invariant.
+- The owner is the `sub` of the access token (ADR-008). One cart per person, with a version and timestamps.
+- Deleted 90 days after the last change.
+- No status: an order takes a snapshot, then empties the cart.
 
 ### CartItem — Cart Service
 
-- Cart ID, product ID, quantity, optional display snapshot, added/updated timestamps.
-- Any price/name snapshot is advisory. Checkout re-queries/revalidates authoritative values.
-- Unique cart/product constraint may merge quantity; quantity caps prevent abuse.
+- Cart ID, product ID (together the key), quantity from 1 to 20, name and price as last seen, time added.
+- Name and price are for display only. Checkout asks the Product Service again.
+- At most 50 different products in a cart.
 
 ### Order — Order Service
 

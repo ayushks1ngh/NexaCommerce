@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startService, type Service } from "./harness.js";
 
@@ -62,6 +63,16 @@ describe("the public catalog", () => {
     expect(await names("q=jack")).toEqual(["Rain Jacket"]);
     expect(await names("q=shoe-77x")).toEqual(["Trail Running Shoes"]);
     expect(await names("q=shoes%20jacket")).toEqual([]);
+  });
+
+  it("returns the products asked for by ID, without drafts", async () => {
+    const { id } = await s.addCategory();
+    const [a, b, draft] = [await s.addProduct(id), await s.addProduct(id), await s.addProduct(id, {}, false)];
+    const { body } = await get(`/v1/products?ids=${[a.id, b.id, draft.id, randomUUID()].join(",")}`);
+    expect(body.items.map((p: Item) => p.id).sort()).toEqual([a.id, b.id].sort());
+    const many = (n: number) => Array.from({ length: n }, () => randomUUID()).join(",");
+    expect((await get(`/v1/products?limit=100&ids=${many(100)}`)).status).toBe(200);
+    for (const ids of ["", "x", `${a.id},`, many(101)]) expect((await get(`/v1/products?ids=${ids}`)).status, ids).toBe(400);
   });
 
   it("treats search syntax as text", async () => {

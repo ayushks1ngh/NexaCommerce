@@ -5,11 +5,11 @@ import { NavLink } from "./nav-link";
 // <Link>: they leave the app for Auth0, and prefetching them would start a
 // login, or end the session, because a link was merely on screen.
 
-type UserMenuProps = { user: User | null; canSignIn: boolean };
+type UserMenuProps = { user: User | null; canSignIn: boolean; hasCart?: boolean };
 
 const link = "text-zinc-600 hover:text-foreground dark:text-zinc-400";
 
-export function UserMenu({ user, canSignIn }: UserMenuProps) {
+export function UserMenu({ user, canSignIn, hasCart }: UserMenuProps) {
   if (!user) {
     return canSignIn ? (
       <li>
@@ -21,6 +21,11 @@ export function UserMenu({ user, canSignIn }: UserMenuProps) {
   }
   return (
     <>
+      {hasCart && (
+        <li>
+          <NavLink href="/cart">Cart</NavLink>
+        </li>
+      )}
       {user.roles.includes("admin") && (
         <li>
           <NavLink href="/admin">Admin</NavLink>

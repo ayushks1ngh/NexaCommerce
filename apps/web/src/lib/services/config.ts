@@ -8,6 +8,7 @@ export type ServicesConfig = {
   audience: string | null;
   users: string | null;
   products: string | null;
+  carts: string | null;
 };
 
 export function servicesConfig(
@@ -17,14 +18,16 @@ export function servicesConfig(
   const origin = (url?: string) => (url?.trim() ? new URL(url.trim()).origin : null);
   const users = origin(env.USER_SERVICE_URL);
   const products = origin(env.PRODUCT_SERVICE_URL);
-  if (users && !audience) {
-    throw new Error("USER_SERVICE_URL is set, but AUTH0_AUDIENCE is missing.");
+  const carts = origin(env.CART_SERVICE_URL);
+  // These two only ever act for a signed-in person.
+  for (const [name, url] of Object.entries({ USER_SERVICE_URL: users, CART_SERVICE_URL: carts })) {
+    if (url && !audience) throw new Error(`${name} is set, but AUTH0_AUDIENCE is missing.`);
   }
-  if (audience && !users && !products) {
-    throw new Error("AUTH0_AUDIENCE is set, but no service: USER_SERVICE_URL or PRODUCT_SERVICE_URL.");
+  if (audience && !users && !products && !carts) {
+    throw new Error("AUTH0_AUDIENCE is set, but no service: USER_SERVICE_URL, PRODUCT_SERVICE_URL or CART_SERVICE_URL.");
   }
   if (audience && !isAuthConfigured(env)) {
     throw new Error("AUTH0_AUDIENCE needs sign-in to be configured too.");
   }
-  return { audience, users, products };
+  return { audience, users, products, carts };
 }
