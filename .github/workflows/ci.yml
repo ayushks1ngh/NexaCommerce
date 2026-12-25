@@ -6,6 +6,26 @@ on:
 permissions:
   contents: read
 jobs:
+  user-service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/user
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/user/package-lock.json
+      - run: docker compose -f ../../infrastructure/local/compose.yaml up -d --wait
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Every table change has a migration
+        run: npm run db:generate && test -z "$(git status --porcelain migrations)"
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -18,11 +38,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            services/user/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm test -- --run
       - run: npm run build
+      # The end-to-end tests use the real User Service and its database.
+      - run: docker compose -f infrastructure/local/compose.yaml up -d --wait
+        working-directory: .
+      - run: npm ci && npm run build
+        working-directory: services/user
       - run: npm run test:e2e

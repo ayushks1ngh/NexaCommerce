@@ -30,3 +30,24 @@ export function isAuthConfigured(
   }
   return true;
 }
+
+// The User Service (services/user) adds a saved profile and addresses. It is
+// optional in the same way: both settings or neither.
+export type UserServiceConfig = { audience: string; url: string };
+
+export function userServiceConfig(
+  env: Record<string, string | undefined> = process.env
+): UserServiceConfig | null {
+  const audience = env.AUTH0_AUDIENCE?.trim();
+  const url = env.USER_SERVICE_URL?.trim();
+  if (!audience && !url) return null;
+  if (!audience || !url) {
+    throw new Error(
+      `The User Service is only partly configured. Missing: ${audience ? "USER_SERVICE_URL" : "AUTH0_AUDIENCE"}`
+    );
+  }
+  if (!isAuthConfigured(env)) {
+    throw new Error("The User Service needs sign-in to be configured too.");
+  }
+  return { audience, url: new URL(url).origin };
+}

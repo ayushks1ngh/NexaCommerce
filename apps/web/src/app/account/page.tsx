@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
+import { getAddresses, getProfile, hasUserService, unlessDown } from "@/lib/users/client";
+import { AddressCard } from "./_components/address-card";
+import { NameForm } from "./_components/name-form";
 
 export const metadata: Metadata = { title: "Your account" };
 
@@ -10,26 +14,82 @@ export default async function AccountPage() {
   const user = await requireUser("/account");
 
   return (
-    <section aria-labelledby="account-heading" className="max-w-xl">
-      <h1
-        id="account-heading"
-        className="text-3xl font-semibold tracking-tight"
-      >
-        Your account
-      </h1>
+    <div className="max-w-2xl">
+      <h1 className="text-3xl font-semibold tracking-tight">Your account</h1>
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
         <dt className="text-muted">Name</dt>
-        <dd>{user.name}</dd>
+        <dd className="min-w-0 break-words">{user.name}</dd>
         {user.email && (
           <>
             <dt className="text-muted">Email</dt>
-            <dd>
+            <dd className="min-w-0 break-words">
               {user.email}
               {!user.emailVerified && " (not verified)"}
             </dd>
           </>
         )}
       </dl>
-    </section>
+      {hasUserService() && <Saved />}
+    </div>
   );
+}
+
+/** What the User Service keeps. Without it, the rest of the page still works. */
+async function Saved() {
+  const saved = await load();
+  if (typeof saved === "string") {
+    return (
+      <p role="status" className="mt-10 rounded-md border border-border p-4 text-sm">
+        {saved}
+      </p>
+    );
+  }
+  const { profile, addresses } = saved;
+  return (
+    <>
+      <section aria-labelledby="profile-heading" className="mt-10">
+        <h2 id="profile-heading" className="text-xl font-semibold">
+          Profile
+        </h2>
+        <NameForm name={profile.displayName ?? ""} />
+      </section>
+      <section aria-labelledby="addresses-heading" className="mt-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 id="addresses-heading" className="text-xl font-semibold">
+            Addresses
+          </h2>
+          <Link href="/account/addresses/new" className="text-sm underline underline-offset-4">
+            Add an address
+          </Link>
+        </div>
+        {addresses.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">
+            Nothing saved yet. Add an address to have it ready at checkout.
+          </p>
+        ) : (
+          <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {addresses.map((address) => (
+              <li key={address.id}>
+                <AddressCard address={address} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+async function load() {
+  // The profile first: the service creates it on the first visit.
+  const loaded = await unlessDown(async () => ({
+    profile: await getProfile(),
+    addresses: await getAddresses(),
+  }));
+  if (!loaded) return "Your saved details can't be shown right now. Please try again in a moment.";
+  const { profile, addresses } = loaded;
+  if (!profile.ok || !addresses.ok) {
+    return "This account is suspended, so your saved details aren't available. Please contact support.";
+  }
+  return { profile: profile.data, addresses: addresses.data.items };
 }

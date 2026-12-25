@@ -2,17 +2,16 @@
 
 The NexaCommerce storefront frontend: a Next.js (App Router) + React + TypeScript
 application with a product catalog, sign-in through Auth0, an account page and an
-admin area. Product data still comes from typed in-repo fixtures; there is **no
-backend or database** yet.
+admin area. Product data still comes from typed in-repo fixtures. Saved profiles and
+addresses come from the User Service (`services/user`), if it is configured.
 
 See `../../docs/ROADMAP.md` for phase sequencing and `../../docs/LEARNING/PHASE-1.md`
-and `PHASE-2.md` for the learning records.
+to `PHASE-3.md` for the learning records.
 
 ## Requirements
 
-- **Node.js 20.9 or newer 20.x** (developed against v20.20.0). Do not use a newer major without
-  revalidating; some test tooling is pinned for Node 20 compatibility.
-- **npm 10.x** (developed against 10.8.2).
+- **Node.js 22.12 or newer 22.x**, as in CI and for the User Service.
+- **npm 10.x**.
 
 > This package includes an `.npmrc` with `legacy-peer-deps=true`. It works around a
 > known npm 10.8.2 dependency-resolver crash while installing the test tooling's
@@ -39,7 +38,7 @@ That is enough to run the storefront without sign-in. To turn sign-in on, follow
 | Lint | `npm run lint` | ESLint (includes `jsx-a11y` accessibility rules). |
 | Type-check | `npx tsc --noEmit` | Strict TypeScript check. |
 | Test | `npm test` | Run the Vitest unit/component/accessibility suite once. |
-| End-to-end | `npm run test:e2e` | Signs in to the production build through a local identity provider (run `npm run build` first; needs `openssl`). |
+| End-to-end | `npm run test:e2e` | Runs the production build with a local identity provider and the real User Service. First run `npm run build` here and in `services/user`, and start the database: `docker compose -f ../../infrastructure/local/compose.yaml up -d --wait`. Needs `openssl`. |
 | Test (watch) | `npm run test:watch` | Run Vitest in watch mode. |
 
 ## Routes
@@ -47,7 +46,8 @@ That is enough to run the storefront without sign-in. To turn sign-in on, follow
 - `/` — landing page.
 - `/products` — catalog grid (from fixtures), with loading and empty states.
 - `/products/[slug]` — product detail (statically generated for known fixture slugs).
-- `/account` — needs sign-in.
+- `/account` — needs sign-in. With the User Service: display name and addresses.
+- `/account/addresses/new`, `/account/addresses/[addressId]` — add, change or delete an address.
 - `/admin` — needs the `admin` role; others get a 403.
 - `/auth/login`, `/auth/callback`, `/auth/logout` — handled by the Auth0 SDK in `src/proxy.ts`.
 - Unknown routes/slugs render a custom not-found page.
@@ -55,7 +55,7 @@ That is enough to run the storefront without sign-in. To turn sign-in on, follow
 ## Project layout
 
 ```
-e2e/                                # end-to-end sign-in tests
+e2e/                                # end-to-end tests: sign-in, account pages
 src/
   proxy.ts                          # auth routes, and access checks before rendering
   app/
@@ -74,6 +74,7 @@ src/
     sign-in-error/                  # failed or unavailable sign-in
   lib/
     auth/                           # settings, user and roles, access rules, session
+    users/                          # User Service client (server only), address form
     format.ts                       # money formatter
     products/
       types.ts                      # Product/Category/Money types

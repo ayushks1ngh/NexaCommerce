@@ -1,9 +1,9 @@
 # NexaCommerce Data Architecture
 
-- **Document status:** PLANNED baseline
-- **Implementation status:** NOT YET IMPLEMENTED
-- **Design maturity:** Preliminary entity outlines; not schemas or migrations
-- **Last reviewed:** 2026-10-02
+- **Document status:** ACTIVE baseline
+- **Implementation status:** User Service IMPLEMENTED (`services/user/src/db/schema.ts`); the rest NOT YET IMPLEMENTED
+- **Design maturity:** For the other services, preliminary entity outlines
+- **Last reviewed:** 2026-12-25
 
 ## 1. Principles
 
@@ -134,7 +134,7 @@ Fields are conceptual and may evolve. All durable entities normally have opaque 
 - Prefer expand/migrate/contract: add compatible structures, deploy compatible code, backfill observably, then remove old structures after all readers move.
 - Avoid long blocking table rewrites. Define rollback or forward-fix strategy and backup checkpoints for risky changes.
 - Never edit an already-applied production migration; append a corrective migration.
-- ORM/tool choice remains PROPOSED in `ARCHITECTURE.md`.
+- Tool: Drizzle, with committed SQL files (ADR-006).
 
 ## 7. Backups and recovery
 
@@ -170,4 +170,4 @@ Retention depends on target jurisdiction and business policy and is an open deci
 
 ## 11. Decisions deferred to implementation
 
-Database naming/topology, ORM/query tool, ID format, exact money representation, isolation/locking details, migration runner, RPO/RTO, retention durations, inventory locations, tax model, and provider-specific payment fields remain **PROPOSED/TBD**. They require phase-specific ADRs or contract updates; this document is not permission to generate schemas ahead of those decisions.
+Exact money representation, isolation/locking details of later services, RPO/RTO, retention durations, inventory locations, tax model, and provider-specific payment fields remain **PROPOSED/TBD**. ADR-006 decided the query tool, the migration runner, database naming (`<service>_service`) and IDs (random UUIDs). They require phase-specific ADRs or contract updates; this document is not permission to generate schemas ahead of those decisions.

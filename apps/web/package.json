@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "node --test e2e/auth.test.mjs"
+    "test:e2e": "node --test \"e2e/*.test.mjs\""
   },
   "dependencies": {
     "@auth0/nextjs-auth0": "4.35.0",
