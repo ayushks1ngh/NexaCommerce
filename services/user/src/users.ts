@@ -1,8 +1,7 @@
+import { Problem, type Caller } from "@nexacommerce/service-kit";
 import { and, desc, eq, sql } from "drizzle-orm";
-import type { Caller } from "./auth.js";
 import type { Db } from "./db/client.js";
 import { statusChanges, users, type User } from "./db/schema.js";
-import { Problem } from "./problem.js";
 
 /**
  * The profile that belongs to the caller, created on their first visit. Safe to

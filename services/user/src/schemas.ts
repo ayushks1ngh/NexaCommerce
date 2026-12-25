@@ -1,3 +1,4 @@
+import { closed, Id, line, orNull, Time } from "@nexacommerce/service-kit";
 import { Type, type Static } from "typebox";
 import { COUNTRIES } from "./countries.js";
 
@@ -6,15 +7,6 @@ import { COUNTRIES } from "./countries.js";
 // They are separate from the tables on purpose: a new column stays private until
 // somebody adds it here.
 
-// Some visible text on one line. Control characters are refused; PostgreSQL can't
-// even store the NUL character.
-const line = (maxLength: number, description?: string) =>
-  Type.String({ maxLength, pattern: "^(?=.*\\S)[^\\u0000-\\u001F\\u007F]*$", ...(description && { description }) });
-const orNull = <T extends ReturnType<typeof line>>(schema: T) => Type.Union([schema, Type.Null()]);
-const closed = { additionalProperties: false };
-
-const Id = Type.String({ format: "uuid" });
-const Time = Type.String({ format: "date-time" });
 const Status = Type.Enum(["active", "suspended"]);
 
 export const Profile = Type.Object({
@@ -86,18 +78,3 @@ export const UserPage = Type.Object({
 });
 export const UserId = Type.Object({ userId: Id });
 export const StatusChange = Type.Object({ status: Status, reason: line(500, "Kept with the change") }, closed);
-
-export const Problem = Type.Object(
-  {
-  type: Type.String(),
-  title: Type.String(),
-  status: Type.Integer(),
-  code: Type.String(),
-  detail: Type.String(),
-  traceId: Type.String(),
-  errors: Type.Optional(
-    Type.Array(Type.Object({ field: Type.String(), code: Type.String(), message: Type.String() })),
-  ),
-  },
-  { $id: "Problem" },
-);

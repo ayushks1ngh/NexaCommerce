@@ -1,7 +1,7 @@
+import { Problem } from "@nexacommerce/service-kit";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "./db/client.js";
 import { addresses, users, type Address } from "./db/schema.js";
-import { Problem } from "./problem.js";
 import type { AddressChanges, NewAddress } from "./schemas.js";
 
 // Rules: whoever has addresses has exactly one default, and at most MAX_ADDRESSES.

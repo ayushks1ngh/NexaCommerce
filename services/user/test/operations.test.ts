@@ -1,12 +1,11 @@
 import { readFileSync } from "node:fs";
+import { contractOf, loadConfig, runMigrations } from "@nexacommerce/service-kit";
 import postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
-import { loadConfig } from "../src/config.js";
 import { connect } from "../src/db/client.js";
-import { runMigrations } from "../src/db/migrate.js";
-import { APP_URL, OWNER_URL } from "./database.js";
-import { EMAIL, home, startService, type Service } from "./harness.js";
+import { MIGRATIONS } from "../src/db/migrate.js";
+import { APP_URL, EMAIL, home, OWNER_URL, startService, type Service } from "./harness.js";
 
 let s: Service;
 beforeAll(async () => void (s = await startService()));
@@ -54,19 +53,19 @@ describe("operations", () => {
   });
 
   it("can repeat its migrations", async () => {
-    await expect(runMigrations(OWNER_URL)).resolves.toBeUndefined();
+    await expect(runMigrations(OWNER_URL, MIGRATIONS)).resolves.toBeUndefined();
   });
 
   it("matches the published contract", async () => {
     const file = JSON.parse(readFileSync(new URL("../openapi.json", import.meta.url), "utf8"));
-    expect(JSON.parse(JSON.stringify(s.app.swagger())), "run `npm run openapi`").toEqual(file);
+    expect(await contractOf(s.app), "run `npm run openapi`").toEqual(file);
   });
 
   it("names missing or malformed settings at startup", () => {
     const env = { DATABASE_URL: "postgres://x", AUTH0_DOMAIN: "tenant.eu.auth0.com", AUTH0_AUDIENCE: "api" };
-    expect(loadConfig(env)).toMatchObject({ issuer: "https://tenant.eu.auth0.com/", port: 4001, host: "127.0.0.1" });
-    expect(() => loadConfig({ ...env, DATABASE_URL: " ", AUTH0_AUDIENCE: undefined })).toThrow("DATABASE_URL, AUTH0_AUDIENCE");
-    expect(() => loadConfig({ ...env, AUTH0_DOMAIN: "https://tenant.auth0.com" })).toThrow("AUTH0_DOMAIN");
-    expect(() => loadConfig({ ...env, PORT: "abc" })).toThrow("PORT");
+    expect(loadConfig(4001, env)).toMatchObject({ issuer: "https://tenant.eu.auth0.com/", port: 4001, host: "127.0.0.1" });
+    expect(() => loadConfig(4001, { ...env, DATABASE_URL: " ", AUTH0_AUDIENCE: undefined })).toThrow("DATABASE_URL, AUTH0_AUDIENCE");
+    expect(() => loadConfig(4001, { ...env, AUTH0_DOMAIN: "https://tenant.auth0.com" })).toThrow("AUTH0_DOMAIN");
+    expect(() => loadConfig(4001, { ...env, PORT: "abc" })).toThrow("PORT");
   });
 });

@@ -1,7 +1,7 @@
 // Settings come from the environment and are checked once, at startup, so that a
 // mistake stops a deployment instead of failing the first customer.
 
-export type Config = {
+export type ServiceConfig = {
   port: number;
   host: string;
   databaseUrl: string;
@@ -19,7 +19,7 @@ export function required(env: Env, names: string[]): string[] {
   return names.map((name) => env[name]!.trim());
 }
 
-export function loadConfig(env: Env = process.env): Config {
+export function loadConfig(defaultPort: number, env: Env = process.env): ServiceConfig {
   const [databaseUrl, domain, audience] = required(env, [
     "DATABASE_URL",
     "AUTH0_DOMAIN",
@@ -28,7 +28,7 @@ export function loadConfig(env: Env = process.env): Config {
   if (!/^[a-z0-9.-]+$/i.test(domain)) {
     throw new Error("AUTH0_DOMAIN must be a host name, without https:// or a path");
   }
-  const port = Number(env.PORT ?? 4001);
+  const port = Number(env.PORT ?? defaultPort);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("PORT is not a port number");
   return {
     port,

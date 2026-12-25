@@ -1,15 +1,5 @@
 {
-  "compilerOptions": {
-    "target": "ES2023",
-    "module": "NodeNext",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "verbatimModuleSyntax": true,
-    "skipLibCheck": true,
-    "noEmit": true,
-    "types": ["node"]
-  },
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "noEmit": true },
   "include": ["src", "test", "*.config.ts"]
 }

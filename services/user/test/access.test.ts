@@ -1,4 +1,5 @@
 import { createHmac, randomUUID } from "node:crypto";
+import { contractOf } from "@nexacommerce/service-kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AUDIENCE, startService, type Service } from "./harness.js";
 
@@ -10,8 +11,8 @@ const profile = (authorization?: string, app = s.app) =>
   app.inject({ url: "/v1/users/me", headers: { ...(authorization && { authorization }) } });
 
 /** Every operation in the contract, so a new route can't be forgotten here. */
-function operations() {
-  const { paths } = s.app.swagger() as { paths: Record<string, object> };
+async function operations() {
+  const { paths } = (await contractOf(s.app)) as { paths: Record<string, object> };
   return Object.entries(paths).flatMap(([path, methods]) =>
     Object.keys(methods).map((method) => ({
       method: method.toUpperCase() as "GET",
@@ -22,8 +23,9 @@ function operations() {
 
 describe("access", () => {
   it("refuses every operation without a token, before reading the content", async () => {
-    expect(operations().length).toBeGreaterThanOrEqual(9);
-    for (const op of operations()) {
+    const all = await operations();
+    expect(all.length).toBeGreaterThanOrEqual(9);
+    for (const op of all) {
       const res = await s.app.inject({ ...op, ...(op.method !== "GET" && { payload: "{", headers: { "content-type": "application/json" } }) });
       expect(res.statusCode, `${op.method} ${op.url}`).toBe(401);
       expect(res.headers["www-authenticate"]).toBe("Bearer");

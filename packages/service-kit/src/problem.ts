@@ -1,4 +1,5 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { Type } from "typebox";
 
 // Every error leaves the service in one format, RFC 9457 (docs/API.md, 2.5).
 // `code` is what clients act on. `detail` is written for people, and is only ever
@@ -108,3 +109,18 @@ export function describe(error: unknown) {
     at: (error.stack ?? "").split("\n").filter((line) => /^\s+at /.test(line)).slice(0, 8).map((line) => line.trim()),
   };
 }
+
+export const ProblemSchema = Type.Object(
+  {
+    type: Type.String(),
+  title: Type.String(),
+  status: Type.Integer(),
+  code: Type.String(),
+  detail: Type.String(),
+  traceId: Type.String(),
+  errors: Type.Optional(
+    Type.Array(Type.Object({ field: Type.String(), code: Type.String(), message: Type.String() })),
+  ),
+  },
+  { $id: "Problem" },
+);
