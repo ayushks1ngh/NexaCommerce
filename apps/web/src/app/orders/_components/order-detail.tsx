@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AddressLines } from "@/app/_components/address-lines";
 import { formatTime } from "@/lib/format";
-import { PAYMENT, STATUS } from "@/lib/orders/labels";
+import { STATUS } from "@/lib/orders/labels";
 import type { AdminOrder, Order } from "@/lib/orders/types";
 import { OrderLines } from "./order-lines";
 
@@ -16,7 +16,10 @@ export function OrderDetail({ order }: { order: Order | AdminOrder }) {
           <AddressLines address={order.address} />
         </Section>
         <Section title="Payment">
-          <p className="text-sm">{PAYMENT[order.paymentMethod] ?? order.paymentMethod}</p>
+          <p className="text-sm">
+            Razorpay (preview)
+            <span className="block text-muted">No money was taken</span>
+          </p>
         </Section>
       </div>
       <Section title="History">

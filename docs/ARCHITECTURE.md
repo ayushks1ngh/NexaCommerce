@@ -236,7 +236,7 @@ Start without Redis. Measure browser/CDN/application/database behavior first. If
 ## 7. External integrations
 
 - **Auth0 — DECIDED provider category/specific default:** identity and token issuance.
-- **Payment provider — PROPOSED:** compare Stripe and appropriate regional providers during Phase 8 based on target market, hosted/tokenized UX, sandbox, webhook semantics, refunds, accessibility, fees, and data residency. Never store raw card details.
+- **Payment provider — Razorpay, UI PREVIEW ONLY:** chosen because new Stripe accounts in India are invite-only. Nothing is connected yet. Check before connecting it: US dollars, hosted/tokenized UX, sandbox, webhook semantics, refunds, accessibility, fees, and data residency. Never store raw card details.
 - **Email/SMS — DEFERRED:** use a local/log sink initially; select provider only when notification delivery is implemented.
 - **Shipping/tax/address/media — DEFERRED:** no integration until market and product requirements are known.
 

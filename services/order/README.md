@@ -4,7 +4,7 @@ Turns a cart into an order, and keeps it. The contract is [`openapi.json`](opena
 the design is in [ADR-009](../../docs/DECISIONS/ADR-009-orders.md).
 
 **Payments are fake.** The customer picks how the payment ends, and no money moves. The
-Payment Service (Phase 8) will change that.
+checkout shows Razorpay as a preview only. The Payment Service (Phase 8) will change that.
 
 ## Run it
 

@@ -37,7 +37,8 @@ learning records.
 - `services/product/` — the Product Service, on the same stack. Without it the storefront
   runs, but has no products to show.
 - `services/cart/` — the Cart Service. It asks the Product Service for current prices.
-- `services/order/` — the Order Service: checkout and orders. No real payments yet.
+- `services/order/` — the Order Service: checkout and orders. The checkout shows
+  Razorpay as a preview; it isn't connected, and no money is taken.
 - `services/inventory/` — the Inventory Service: how many there are, and what is promised to
   orders.
 - `packages/service-kit/` — what the services share: token check, error format, settings,
