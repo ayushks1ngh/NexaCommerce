@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/format";
 import { canManageCatalog, listProducts } from "@/lib/products/admin";
 import { unlessDown } from "@/lib/services/client";
+import { canManageStock, getLevels } from "@/lib/stock/client";
 import { Unavailable } from "../_unavailable";
 
 export const metadata: Metadata = { title: "Manage products" };
@@ -23,6 +24,10 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
     if (typeof value === "string" && value.trim()) query.set(name, value.trim());
   }
   const result = canManageCatalog() ? await unlessDown(() => listProducts(query.toString())) : null;
+  // A courtesy: without it, the list still works.
+  const ids = result?.ok ? result.data.items.map((p) => p.id) : [];
+  const levels = ids.length > 0 && canManageStock() ? await unlessDown(() => getLevels(ids)) : null;
+  const available = levels?.ok ? new Map(levels.data.items.map((l) => [l.productId, l.available])) : null;
   const next = new URLSearchParams(query);
   if (result?.ok && result.data.page.nextCursor) next.set("cursor", result.data.page.nextCursor);
 
@@ -64,7 +69,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border text-muted">
               <tr>
-                {["Name", "Article number", "Category", "Price", "Status"].map((name) => (
+                {["Name", "Article number", "Category", "Price", "Status", ...(available ? ["Available"] : [])].map((name) => (
                   <th key={name} scope="col" className="py-2 pr-4 font-medium">
                     {name}
                   </th>
@@ -82,7 +87,8 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                   <td className="py-3 pr-4 whitespace-nowrap">{product.sku}</td>
                   <td className="py-3 pr-4">{product.category.name}</td>
                   <td className="py-3 pr-4 tabular-nums">{formatMoney(product.price)}</td>
-                  <td className="py-3">{product.status === "published" ? "Published" : "Draft"}</td>
+                  <td className="py-3 pr-4">{product.status === "published" ? "Published" : "Draft"}</td>
+                  {available && <td className="py-3 tabular-nums">{available.get(product.id) ?? 0}</td>}
                 </tr>
               ))}
             </tbody>

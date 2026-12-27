@@ -1,13 +1,13 @@
-// From the cart to a delivered order, with all four real services.
+// From the cart to a delivered order, with all five real services.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { formBody, launch } from "./harness.mjs";
 import { people } from "./identity-provider.mjs";
 
-let app, manage, categoryId;
+let app, manage, restock, categoryId;
 before(async () => {
-  app = await launch({ services: ["user", "product", "cart", "order"] });
+  app = await launch({ services: ["user", "product", "cart", "inventory", "order"] });
   const token = app.idp.apiToken(app.audience, "auth0|staff", { permissions: ["products:write", "products:publish"] });
   manage = async (method, path, body) => {
     const res = await fetch(`${app.services.product.url}/v1/admin${path}`, {
@@ -16,15 +16,25 @@ before(async () => {
     assert.ok(res.ok, `${method} ${path}: ${res.status}`);
     return res.json();
   };
+  const stockToken = app.idp.apiToken(app.audience, "auth0|stock", { permissions: ["inventory:write"] });
+  restock = async (id, change) => {
+    const res = await fetch(`${app.services.inventory.url}/v1/admin/stock/${id}/adjustments`, {
+      method: "POST", headers: { authorization: `Bearer ${stockToken}`, "content-type": "application/json", "idempotency-key": randomUUID() },
+      body: JSON.stringify({ change, reason: "counted" }),
+    });
+    assert.ok(res.ok, `stock: ${res.status}`);
+    return (await res.json()).available;
+  };
   const tag = randomUUID().slice(0, 8);
   categoryId = (await manage("POST", "/categories", { name: `Order ${tag}`, slug: `order-${tag}` })).id;
 });
 after(() => app?.stop());
 
-async function sell(amount) {
+async function sell(amount, stock = 50) {
   const tag = randomUUID().slice(0, 8);
   const p = await manage("POST", "/products", { sku: tag, slug: `item-${tag}`, name: `Item ${tag}`, price: { amount, currency: "USD" }, categoryId });
   await manage("POST", `/products/${p.id}/publication`, { published: true });
+  if (stock > 0) await restock(p.id, stock);
   return { ...p, path: `/products/${p.slug}` };
 }
 async function signedIn(claims = {}) {
@@ -40,9 +50,9 @@ const text = (html) => html.replaceAll("<!-- -->", "").replace(/<script[\s\S]*?<
 const ORDER = "Order and pay";
 
 /** Somebody with an address and 2 × 10.00 in the cart. */
-async function shopper() {
+async function shopper(product) {
   const c = await signedIn();
-  const product = await sell("10.00");
+  product ??= await sell("10.00");
   await c.submit(NEW_ADDRESS, "Save address", address);
   await c.submit(product.path, "Add to cart", { quantity: "2" });
   /** The form as it is now, to be sent later. */
@@ -161,6 +171,67 @@ test("a payment without an answer is settled later, not guessed", async () => {
     assert.ok(i < 40, "never settled");
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
+});
+
+const ADMIN = { "https://nexacommerce.example/roles": ["admin"] };
+const CATALOG = ["products:write", "products:publish"];
+
+test("staff keep the stock, and the shop shows it", async () => {
+  const p = await sell("10.00", 0);
+  const edit = `/admin/products/${p.id}`;
+  const staff = await signedIn({ ...ADMIN, permissions: [...CATALOG, "inventory:read", "inventory:write"] });
+  const c = await signedIn();
+  const change = async (change, note = "") => text((await staff.submit(edit, "Change stock", { change, reason: "received", note })).html);
+  assert.match(text(await c.read(p.path)), /Sold out/);
+  assert.doesNotMatch(await c.read(p.path), /Add to cart/);
+
+  for (const bad of ["0", "x", "1.5", "9999999"]) assert.match(await change(bad), /Enter a whole number/);
+  assert.match(await change("+3", "Delivery 7"), /Stock changed/);
+  assert.match(await change("-4"), /more than is available/);
+  assert.match(text(await staff.read(edit)), /Received: Delivery 7/);
+  assert.match(text(await c.read(p.path)), /Only 3 left/);
+  assert.match(await c.read(p.path), /Add to cart/);
+  await change("20");
+  assert.match(text(await c.read(p.path)), /In stock/);
+  assert.match(text(await staff.read(`/admin/products?q=${p.sku}`)), /Available[\s\S]*>23</);
+
+  const reader = await signedIn({ ...ADMIN, permissions: [...CATALOG, "inventory:read"] });
+  assert.match(text((await reader.submit(edit, "Change stock", { change: "1", reason: "lost", note: "" })).html), /doesn't have the permission/);
+  const none = await signedIn({ ...ADMIN, permissions: CATALOG });
+  assert.match(text(await none.read(edit)), /not the permission to see the stock/);
+  assert.equal(await restock(p.id, 1), 24);
+});
+
+test("the last ones are sold once, however many want them", async () => {
+  const p = await sell("10.00", 5);
+  const people = await Promise.all([1, 2, 3, 4].map(() => shopper(p))); // two each
+  const forms = await Promise.all(people.map((c) => c.form()));
+  const results = await Promise.all(people.map((c, i) => c.send(forms[i])));
+  assert.equal(results.filter((r) => r.status === 303).length, 2);
+  for (const { html } of results.filter((r) => r.status !== 303)) assert.match(html, /There isn't enough of everything: .* \(1 left\)/);
+  assert.equal(await restock(p.id, 1), 2);
+});
+
+test("a declined payment gives the stock back", async () => {
+  const c = await shopper(await sell("10.00", 2));
+  await c.buy("test_decline");
+  assert.match(text(await c.read(c.product.path)), /Only 2 left/);
+  await c.buy();
+  assert.match(text(await c.read(c.product.path)), /Sold out/);
+});
+
+test("without the Inventory Service the shop goes on, but nothing is ordered", async () => {
+  const c = await shopper();
+  const form = await c.form();
+  await app.services.inventory.stop();
+  assert.match(await c.read(c.product.path), /Add to cart/);
+  assert.doesNotMatch(text(await c.read(c.product.path)), /Sold out|In stock/);
+  assert.match(text(await c.read("/checkout")), /Ordering isn't possible right now/);
+  await c.send(form);
+  await app.services.inventory.start();
+  assert.equal((await c.orders()).size, 0);
+  assert.equal((await c.send(form)).status, 303);
+  assert.equal(await restock(c.product.id, 1), 49);
 });
 
 test("nobody sees another person's order", async () => {

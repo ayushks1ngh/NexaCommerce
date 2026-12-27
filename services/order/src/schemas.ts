@@ -14,7 +14,11 @@ const Item = Type.Object({
 const sums = { subtotal: Money, shipping: Money, total: Money };
 
 export const Quote = Type.Object(
-  { cartVersion: Type.Integer(), items: Type.Array(Item), ...sums },
+  {
+    cartVersion: Type.Integer(),
+    items: Type.Array(Type.Intersect([Item, Type.Object({ available: Type.Integer({ description: "How many can be bought now. Less than `quantity` means it can't be ordered" }) })])),
+    ...sums,
+  },
   { description: "What ordering the cart costs now" },
 );
 export const NewOrder = Type.Object(

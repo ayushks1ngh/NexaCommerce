@@ -1,7 +1,7 @@
 # NexaCommerce Implementation Roadmap
 
-- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service), 5 (Cart Service) and 6 (Order Service) are code complete, awaiting a check with a real tenant
-- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 6 are CODE COMPLETE;
+- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service), 5 (Cart Service), 6 (Order Service) and 7 (Inventory Service) are code complete, awaiting a check with a real tenant
+- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 7 are CODE COMPLETE;
   all remaining application and infrastructure phases are NOT YET IMPLEMENTED
 - **Last reviewed:** 2026-12-25
 
@@ -94,7 +94,7 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 ## Phase 6 — Order Service (CODE COMPLETE)
 
 > Implemented and tested with a real PostgreSQL, a local identity provider and a browser.
-> Payments are fake, and stock isn't checked. A check with a real Auth0 tenant is open, as
+> Payments are fake. A check with a real Auth0 tenant is open, as
 > for Phases 2 to 5.
 
 - **Objective:** Create durable order snapshots and a checkout state machine without real payment or distributed events.
@@ -106,7 +106,11 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Same idempotency key cannot create duplicate orders; money avoids floating point; orders retain history; unknown/failure states do not show success; no inventory/payment service is simulated as complete.
 - **Git checkpoint:** `feat(order): establish order and checkout workflow`
 
-## Phase 7 — Inventory Service
+## Phase 7 — Inventory Service (CODE COMPLETE)
+
+> Implemented and tested with a real PostgreSQL, a local identity provider and a browser.
+> Held stock doesn't expire; the Order Service settles it (ADR-010). A check with a real
+> Auth0 tenant is open, as for Phases 2 to 6.
 
 - **Objective:** Add authoritative stock, reservations, adjustments, and oversell protection to checkout.
 - **Concepts learned:** Concurrency control, locking/isolation, reservation expiry, compensation, audit ledgers.

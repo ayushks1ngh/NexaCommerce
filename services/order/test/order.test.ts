@@ -8,8 +8,9 @@ import { buildApp } from "../src/app.js";
 import { connect } from "../src/db/client.js";
 import { fakePayments, items, orders } from "../src/db/schema.js";
 import type { Neighbours, Product } from "../src/neighbours.js";
-import { settlePending } from "../src/orders.js";
+import { settlePending, settleStock } from "../src/orders.js";
 import { fakePaymentProvider } from "../src/payments.js";
+import type { Stock, Wanted } from "../src/stock.js";
 
 const { db, close } = connect(testDatabase("order").app);
 const provider = fakePaymentProvider(db);
@@ -50,14 +51,44 @@ const neighbours: Neighbours = {
     return new Map(ids.flatMap((id) => (world.products.has(id) ? [[id, structuredClone(world.products.get(id)!)]] : [])));
   },
 };
+/** Stock, in memory: what there is, and what each order got. */
+const shelf = { left: new Map<string, number>(), orders: new Map<string, { status: "held" | "sold" | "back"; items: Wanted[] }>() };
+const move = (items: Wanted[], sign: number) => items.forEach((i) => shelf.left.set(i.productId, shelf.left.get(i.productId)! + sign * i.quantity));
+const stock: Stock = {
+  async available(ids) {
+    up("inventory");
+    return new Map(ids.map((id) => [id, shelf.left.get(id) ?? 0]));
+  },
+  async hold(id, items) {
+    up("inventory");
+    if (shelf.orders.get(id)?.status === "held") return;
+    if (shelf.orders.get(id)?.status === "sold") throw new Problem(503, "CHECKOUT_UNAVAILABLE", "closed");
+    if (items.some((i) => shelf.left.get(i.productId)! < i.quantity)) throw new Problem(409, "OUT_OF_STOCK", "");
+    move(items, -1);
+    shelf.orders.set(id, { status: "held", items });
+  },
+  async sell(id) {
+    up("settling");
+    shelf.orders.get(id)!.status = "sold";
+  },
+  async giveBack(id) {
+    up("settling");
+    const order = shelf.orders.get(id)!;
+    if (order.status === "held") move(order.items, 1);
+    order.status = "back";
+  },
+  heldFor: async () => [...shelf.orders].filter(([, o]) => o.status === "held").map(([id]) => id),
+};
+const cleanUp = () => settleStock(db, stock, 0, () => {});
 const sell = (amount: string) => {
   const id = randomUUID();
+  shelf.left.set(id, 100);
   world.products.set(id, { id, sku: `S-${id.slice(0, 4)}`, name: "Mug", price: { amount, currency: "USD" } });
   return id;
 };
 
 let s: Awaited<ReturnType<typeof startTestService>>;
-beforeAll(async () => void (s = await startTestService((o) => buildApp({ ...o, db, neighbours, payments }))));
+beforeAll(async () => void (s = await startTestService((o) => buildApp({ ...o, db, neighbours, payments, stock }))));
 afterAll(async () => {
   await s.stop();
   await close();
@@ -176,7 +207,7 @@ describe("ordering", () => {
     expect(await c.stored()).toEqual([]);
   });
 
-  it.each(["users", "carts", "products"])("isn't possible without %s, and leaves nothing behind", async (name) => {
+  it.each(["users", "carts", "products", "inventory"])("isn't possible without %s, and leaves nothing behind", async (name) => {
     const c = await customer();
     world.down.add(name);
     expect((await c.order()).body).toMatchObject({ status: 503, code: "CHECKOUT_UNAVAILABLE" });
@@ -192,6 +223,71 @@ describe("ordering", () => {
       expect((await c.order(bad)).status, JSON.stringify(bad)).toBe(422);
     }
     expect(await c.stored()).toEqual([]);
+  });
+});
+
+describe("stock", () => {
+  const left = (productId: string) => shelf.left.get(productId);
+
+  it("is sold with the order, once", async () => {
+    const c = await customer();
+    const id = c.account.cart.items[0]!.productId;
+    const key = randomUUID();
+    const results = await Promise.all(Array.from({ length: 5 }, () => c.order({}, key)));
+    expect(shelf.orders.get(results[0]!.body.id)!.status).toBe("sold");
+    expect(left(id)).toBe(97);
+  });
+
+  it("that is missing is shown before ordering, and stops the order", async () => {
+    const c = await customer();
+    const { productId } = c.account.cart.items[0]!;
+    shelf.left.set(productId, 2);
+    expect((await c.call("GET", "/v1/checkout")).body.items).toMatchObject([{ quantity: 3, available: 2 }]);
+    expect((await c.order()).body).toMatchObject({ status: 409, code: "OUT_OF_STOCK" });
+    expect(await c.stored()).toEqual([]);
+    shelf.left.set(productId, 3);
+    expect((await c.order()).status).toBe(201);
+  });
+
+  it("comes back when the payment is declined", async () => {
+    const c = await customer();
+    const { productId } = c.account.cart.items[0]!;
+    await c.order({ paymentMethod: "test_decline" });
+    expect(left(productId)).toBe(100);
+  });
+
+  it("stays held as long as the payment is open, however long that takes", async () => {
+    const c = await customer();
+    const { id } = (await c.order({ paymentMethod: "test_timeout" })).body;
+    await cleanUp();
+    expect(shelf.orders.get(id)!.status).toBe("held");
+    await settlePending(db, provider, 0);
+    await cleanUp();
+    expect(shelf.orders.get(id)!.status).toBe("sold");
+  });
+
+  it("is settled later when the Inventory Service was away", async () => {
+    const [paid, declined] = [await customer(), await customer()];
+    world.down.add("settling");
+    const a = (await paid.order()).body;
+    const b = (await declined.order({ paymentMethod: "test_decline" })).body;
+    expect([a.status, b.status]).toEqual(["confirmed", "payment_failed"]);
+    const failed: string[] = [];
+    await settleStock(db, stock, 0, (id) => failed.push(id));
+    expect(failed).toEqual(expect.arrayContaining([a.id, b.id]));
+    world.down.clear();
+    await cleanUp();
+    expect([a, b].map(({ id }) => shelf.orders.get(id)!.status)).toEqual(["sold", "back"]);
+  });
+
+  it("held for an order that never came to be is given back", async () => {
+    const c = await customer();
+    const { productId } = c.account.cart.items[0]!;
+    // Two pages at once: both hold stock, one gets the cart.
+    await Promise.all([c.order(), c.order()]);
+    await cleanUp();
+    expect(left(productId)).toBe(97);
+    expect([...shelf.orders.values()].filter((o) => o.status === "held" && o.items[0]!.productId === productId)).toEqual([]);
   });
 });
 

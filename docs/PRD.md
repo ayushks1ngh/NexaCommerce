@@ -234,4 +234,4 @@ No baseline exists. During implementation, instrument and baseline the following
 
 ## 15. Open product decisions
 
-ADR-009 decided currency, tax, shipping and address validation for learning purposes; a real target market would need them reviewed. Still open: cancellation/refund policy, inventory reservation timeout, and payment sandbox provider. Before public launch, decide privacy jurisdiction, retention schedule, support process, real SLOs/error budgets, accessibility test scope, and incident ownership.
+ADR-009 decided currency, tax, shipping and address validation for learning purposes; a real target market would need them reviewed. Still open: cancellation/refund policy, and payment sandbox provider. Before public launch, decide privacy jurisdiction, retention schedule, support process, real SLOs/error budgets, accessibility test scope, and incident ownership.

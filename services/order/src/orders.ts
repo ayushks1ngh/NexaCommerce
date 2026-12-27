@@ -1,9 +1,10 @@
 import { Problem } from "@nexacommerce/service-kit";
-import { and, asc, desc, eq, getTableColumns, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, lt, sql, type SQL } from "drizzle-orm";
 import type { Db } from "./db/client.js";
 import { events, items, orders, type Order, type OrderEvent, type OrderItem, type Status } from "./db/schema.js";
 import type { Outcome, Payments } from "./payments.js";
 import type { AdminSearch } from "./schemas.js";
+import type { Stock } from "./stock.js";
 
 export type FullOrder = Order & { items: OrderItem[]; events: OrderEvent[] };
 
@@ -106,6 +107,26 @@ export async function settlePending(db: Db, payments: Payments, olderThan: numbe
     // One that still can't be answered must not hold up the others.
     const outcome = await payments.settle(id).catch(() => null);
     if (outcome && (await recordPayment(db, id, outcome))) settled++;
+  }
+  return settled;
+}
+
+/**
+ * Stock that is still held although ordering is long over: sell it, give it back, or
+ * leave it if the payment is open. The Inventory Service can't decide this by itself.
+ * If it let go after some time, a slow payment could lose what it has paid for.
+ */
+export async function settleStock(db: Db, stock: Stock, olderThan: number, failed: (orderId: string) => void): Promise<number> {
+  const ids = await stock.heldFor(olderThan);
+  if (ids.length === 0) return 0;
+  const found = await db.select({ id: orders.id, status: orders.status }).from(orders).where(inArray(orders.id, ids));
+  const statuses = new Map(found.map((o) => [o.id, o.status]));
+  let settled = 0;
+  for (const id of ids) {
+    const status = statuses.get(id);
+    if (status === "pending_payment") continue;
+    const forNothing = status === undefined || status === "payment_failed";
+    await (forNothing ? stock.giveBack(id) : stock.sell(id)).then(() => settled++, () => failed(id));
   }
   return settled;
 }

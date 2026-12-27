@@ -6,13 +6,13 @@ import type { Order } from "./db/schema.js";
 import * as O from "./orders.js";
 import * as S from "./schemas.js";
 
-export async function buildApp({ db, neighbours, payments, ...options }: ServiceOptions & Checkout) {
+export async function buildApp({ db, neighbours, payments, stock, ...options }: ServiceOptions & Checkout) {
   const { app, caller } = await createService(options, {
     title: "NexaCommerce Order Service",
     description: "Turns a cart into an order and keeps it. Payments are fake until the Payment Service exists.",
     ready: () => db.execute(sql`select 1`),
   });
-  const checkout = { db, neighbours, payments };
+  const checkout = { db, neighbours, payments, stock };
   const asker = (req: FastifyRequest) => ({ authorization: req.headers.authorization!, requestId: req.id });
 
   const own = (summary: string) => ({ tags: ["Orders"], summary, security: [{ accessToken: [] }] });
@@ -22,7 +22,7 @@ export async function buildApp({ db, neighbours, payments, ...options }: Service
     async (req) => {
       caller(req);
       const { lines, ...q } = await quote(checkout, asker(req));
-      return { cartVersion: q.cartVersion, items: lines.map(itemView), ...sums(q) };
+      return { cartVersion: q.cartVersion, items: lines.map((l) => ({ ...itemView(l), available: l.available })), ...sums(q) };
     },
   );
   app.post(

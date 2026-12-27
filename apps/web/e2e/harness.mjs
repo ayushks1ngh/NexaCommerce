@@ -91,7 +91,9 @@ export async function launch({ services = [] } = {}) {
         child = start(["dist/server.js"], { ...trust, DATABASE_URL: at("app"), AUTH0_DOMAIN: PROVIDER,
           AUTH0_AUDIENCE: AUDIENCE, PORT: String(servicePort),
           ...(["cart", "order"].includes(name) && { PRODUCT_SERVICE_URL: running.product.url }),
-          ...(name === "order" && { USER_SERVICE_URL: running.user.url, CART_SERVICE_URL: running.cart.url, SETTLE_AFTER_SECONDS: "2" }) }, cwd);
+          ...(name === "order" && { USER_SERVICE_URL: running.user.url, CART_SERVICE_URL: running.cart.url, INVENTORY_SERVICE_URL: running.inventory.url,
+            SETTLE_AFTER_SECONDS: "2" }),
+          ...(["order", "inventory"].includes(name) && { SERVICE_KEY: serviceKey }) }, cwd);
         await ready(`${this.url}/health/ready`);
       },
       async stop() {
@@ -103,6 +105,7 @@ export async function launch({ services = [] } = {}) {
   }
 
   const running = {};
+  const serviceKey = randomBytes(32).toString("hex");
   for (const name of services) {
     running[name] = service(name, await freePort());
     await running[name].start();
@@ -113,6 +116,7 @@ export async function launch({ services = [] } = {}) {
     ...(services.length > 0 && { AUTH0_AUDIENCE: AUDIENCE }),
     ...(running.user && { USER_SERVICE_URL: running.user.url }),
     ...(running.cart && { CART_SERVICE_URL: running.cart.url }),
+    ...(running.inventory && { INVENTORY_SERVICE_URL: running.inventory.url }),
     ...(running.order && { ORDER_SERVICE_URL: running.order.url }),
     ...(running.product && { PRODUCT_SERVICE_URL: running.product.url }),
   });

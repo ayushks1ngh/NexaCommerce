@@ -1,8 +1,8 @@
 # NexaCommerce High-Level Architecture
 
 - **Document status:** DECIDED baseline where backed by ADRs; otherwise PLANNED/PROPOSED
-- **System status:** frontend, sign-in, User, Product, Cart and Order Service
-  IMPLEMENTED (Phases 1 to 6); other services and all production infrastructure NOT YET IMPLEMENTED
+- **System status:** frontend, sign-in, User, Product, Cart, Order and
+  Inventory Service IMPLEMENTED (Phases 1 to 7); other services and all production infrastructure NOT YET IMPLEMENTED
 - **Last reviewed:** 2026-12-25
 
 ## 1. Status vocabulary
@@ -21,10 +21,11 @@ The architecture must support a trustworthy purchase path, explicit business/dat
 ### 3.1 Current state
 
 - `apps/web`: the Next.js storefront, with account, cart, checkout and admin pages. Sign-in through Auth0.
-- `services/user`, `services/product`, `services/cart` and `services/order`: Fastify services, each with its own
+- `services/user`, `services/product`, `services/cart`, `services/order` and `services/inventory`: Fastify services, each with its own
   PostgreSQL database that nobody else can connect to. The web server calls them, and the cart
   asks the Product Service for names and prices. To place an order, the Order Service asks the
-  other three, as the customer. Payments are fake, and stock isn't checked.
+  first three as the customer, and the Inventory Service with a service key (ADR-010).
+  Payments are fake.
 - `packages/service-kit`: what the services share (ADR-007).
 - GitHub Actions runs every test. `infrastructure/local` has PostgreSQL for development.
 
@@ -166,7 +167,7 @@ The last relationship is conceptual: checkout may request a versioned product/pr
 
 ### 5.2 Order and checkout flow
 
-Phase 6 implements this flow without Inventory and with a fake payment inside the Order Service (ADR-009). The order is stored before the payment starts. The rest depends on provider semantics and the design of Phases 7 and 8.
+Phases 6 and 7 implement this flow with a fake payment inside the Order Service (ADR-009, ADR-010). The order is stored before the payment starts, and held stock has no expiry: the Order Service settles it. The rest depends on provider semantics and the design of Phase 8.
 
 ```mermaid
 sequenceDiagram
@@ -181,7 +182,7 @@ sequenceDiagram
     W->>O: Create checkout
     O->>P: Validate product, publication, price
     P-->>O: Authoritative purchasable snapshots
-    O->>I: Reserve quantities idempotently with expiry
+    O->>I: Hold quantities, safe to repeat
     alt unavailable
         I-->>O: Reject
         O-->>W: Actionable conflict

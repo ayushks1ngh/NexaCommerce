@@ -7,7 +7,7 @@ import addFormatsModule from "ajv-formats";
 import fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, type FastifyRequest } from "fastify";
 import type { JWTVerifyGetKey } from "jose";
 import { Type } from "typebox";
-import { auth0Keys, authenticator, requirePermission, type Caller } from "./auth.js";
+import { auth0Keys, authenticator, requirePermission, requireService, type Caller } from "./auth.js";
 import type { ServiceConfig } from "./config.js";
 import { describe, handleErrors, Problem, ProblemSchema } from "./problem.js";
 
@@ -26,6 +26,8 @@ type Definition = {
   description: string;
   /** Resolves when the service can do its work. */
   ready: () => Promise<unknown>;
+  /** What other services must send to use routes under /internal/. Without it, nobody can. */
+  serviceKey?: string;
   /** Routes that anyone may read. Everything else under /v1/ needs a token. */
   publicRoutes?: string[];
 };
@@ -74,7 +76,10 @@ export async function createService(options: ServiceOptions, definition: Definit
     openapi: {
       openapi: "3.1.0",
       info: { title: definition.title, version: "1.0.0", description: definition.description },
-      components: { securitySchemes: { accessToken: { type: "http", scheme: "bearer", bearerFormat: "JWT" } } },
+      components: { securitySchemes: {
+        accessToken: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+        ...(definition.serviceKey !== undefined && { serviceKey: { type: "http", scheme: "ServiceKey" } }),
+      } },
     },
   });
 
@@ -97,6 +102,7 @@ export async function createService(options: ServiceOptions, definition: Definit
   // listed, so a new route can't be public by accident.
   app.addHook("onRequest", async (req) => {
     const route = req.routeOptions.url;
+    if (route?.startsWith("/internal/")) requireService(req, definition.serviceKey);
     if (route?.startsWith("/v1/") && !(open.has(route) && req.method === "GET")) {
       callers.set(req, await authenticate(req));
     }
