@@ -58,7 +58,7 @@ function message({ id, status }: Order): ReactNode {
         </Link>
       </>
     ),
-    confirmed: "Thank you. Your order is paid and will be shipped next.",
+    confirmed: "Thank you. Your order is confirmed and will be shipped next.",
     shipped: "Your order is on its way.",
     delivered: "Your order was delivered.",
   };

@@ -47,7 +47,7 @@ async function signedIn(claims = {}) {
 const address = { recipientName: "Riley New", line1: "1 Main Street", line2: "", city: "Springfield", region: "IL", postalCode: "62701", countryCode: "US" };
 const NEW_ADDRESS = "/account/addresses/new?for=checkout";
 const text = (html) => html.replaceAll("<!-- -->", "").replace(/<script[\s\S]*?<\/script>/g, "").replaceAll("&#x27;", "'");
-const ORDER = "Order and pay";
+const ORDER = "with Razorpay";
 
 /** Somebody with an address and 2 × 10.00 in the cart. */
 async function shopper(product) {
@@ -82,13 +82,13 @@ test("a customer orders what is in the cart, and staff deliver it", async () => 
   assert.match(saved.location, /\/checkout$/);
 
   const page = await c.read("/checkout");
-  assert.match(text(page), /Order and pay \$40\.50/); // 35.50 and shipping
+  assert.match(text(page), /Pay \$40\.50 with Razorpay/); // 35.50 and shipping
   const addressId = /name="addressId"[^>]*value="([^"]+)"/.exec(page)[1];
   const { status, location } = await c.submit("/checkout", ORDER, { addressId, paymentMethod: "test_approve" });
   assert.equal(status, 303);
   const path = new URL(location, app.base).pathname;
   const html = text(await c.read(path));
-  assert.match(html, /Thank you\. Your order is paid/);
+  assert.match(html, /Thank you\. Your order is confirmed/);
   for (const expected of [a.name, b.name, "1 Main Street", "$40.50"]) assert.ok(html.includes(expected), expected);
   assert.match(await c.read("/cart"), /Your cart is empty/);
   const reference = /NX-[0-9A-Z]{10}/.exec(html)[0];
@@ -140,7 +140,7 @@ test("a price that changed meanwhile is shown before anything is ordered", async
   await manage("PATCH", `/products/${c.product.id}`, { price: { amount: "12.00", currency: "USD" } });
   const { html } = await c.send(form);
   assert.match(html, /Your cart or a price changed/);
-  assert.match(html, /Order and pay \$29\.00/);
+  assert.match(html, /Pay \$29\.00 with Razorpay/);
   assert.equal((await c.orders()).size, 0);
   assert.equal((await c.buy()).status, 303);
 
@@ -158,7 +158,7 @@ test("a declined payment keeps the cart, and can be tried again", async () => {
   assert.match(await c.read("/cart"), /href="\/checkout"/);
   const again = await c.buy();
   assert.notEqual(again.location, location);
-  assert.match(text(await c.read(again.location)), /Your order is paid/);
+  assert.match(text(await c.read(again.location)), /Your order is confirmed/);
 });
 
 test("a payment without an answer is settled later, not guessed", async () => {
@@ -167,7 +167,7 @@ test("a payment without an answer is settled later, not guessed", async () => {
   assert.match(text(await c.read(location)), /don't know yet whether the payment went through/);
   assert.match(await c.read("/cart"), /Your cart is empty/);
   for (let i = 0; ; i++) {
-    if (/Your order is paid/.test(await c.read(location))) break;
+    if (/Your order is confirmed/.test(await c.read(location))) break;
     assert.ok(i < 40, "never settled");
     await new Promise((resolve) => setTimeout(resolve, 250));
   }

@@ -121,7 +121,11 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Demonstrated concurrent requests cannot oversell under the defined policy; every adjustment is attributable; retries and expiry are safe; recovery procedure is documented.
 - **Git checkpoint:** `feat(inventory): enforce stock reservations and adjustments`
 
-## Phase 8 — Payment Service
+## Phase 8 — Payment Service (UI PREVIEW ONLY)
+
+> The provider will be Razorpay. The checkout already shows it, but nothing is connected:
+> payments still come from the fake provider in the Order Service. Open: a Razorpay test
+> account, and whether it takes US dollars or the shop changes to rupees.
 
 - **Objective:** Integrate one sandbox payment provider behind an isolated, secure payment boundary.
 - **Concepts learned:** Provider adapters, tokenization/hosted payment UI, webhook signatures, idempotency, asynchronous outcomes, reconciliation, PCI scope awareness.

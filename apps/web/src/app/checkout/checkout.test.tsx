@@ -18,7 +18,10 @@ it("asks for an address and a payment, and says what it costs", async () => {
   expect(screen.getByRole("group", { name: "Ship to" })).toBeInTheDocument();
   expect(screen.getByRole("radio", { name: "Home" })).toBeChecked();
   expect(screen.getByRole("radio", { name: "Bad" })).not.toBeChecked();
-  expect(screen.getByRole("button", { name: "Order and pay $35.00" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Pay $35.00 with Razorpay" })).toBeEnabled();
+  // Nobody may think that this is a real payment, or type in a card number.
+  expect(container).toHaveTextContent("Razorpay isn't connected yet. No money is taken");
+  expect(screen.queryByRole("textbox")).toBeNull();
   expect(await axe(container)).toHaveNoViolations();
 });
 
@@ -35,6 +38,7 @@ it("shows an order, and to staff also who changed it", async () => {
   expect(container).toHaveTextContent("Germany");
   expect(container).toHaveTextContent(/ShippedDec 27, 2026, 8:30\sAM UTC by auth0\|avery/);
   expect(container).toHaveTextContent("by the system");
+  expect(container).toHaveTextContent("Razorpay (preview)No money was taken");
   expect(await axe(container)).toHaveNoViolations();
 });
 
