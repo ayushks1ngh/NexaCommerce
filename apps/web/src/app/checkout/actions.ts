@@ -21,6 +21,7 @@ export type CheckoutState = {
 
 const MESSAGES: Record<string, string> = {
   CART_CHANGED: "Your cart or a price changed. Please check the new total, then order again.",
+  OUT_OF_STOCK: "Something in your cart has just sold out. Please check your cart.",
   ALREADY_ORDERED: "You have ordered this cart already. You find it under your orders.",
   KEY_REUSED: "An earlier attempt may have gone through. Please check your orders first.",
   ACCOUNT_SUSPENDED: "This account is suspended and can't order. Please contact support.",

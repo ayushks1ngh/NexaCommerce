@@ -22,4 +22,7 @@ alter default privileges for role ${service}_owner
   grant select, insert, update, delete on tables to ${service}_app;
 SQL
   done
+  # Tests don't need to survive a crash, so they don't wait for the disk. On a busy
+  # computer one such wait can take longer than a test may.
+  sql -c "alter database ${service}_service_test set synchronous_commit = off"
 done

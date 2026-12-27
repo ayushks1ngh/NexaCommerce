@@ -13,7 +13,7 @@ const products = { PRODUCT_SERVICE_URL: "http://127.0.0.1:4002" };
 const audience = { AUTH0_AUDIENCE: "https://api.nexacommerce.example" };
 
 it("needs nothing, or only the catalog, for a shop without sign-in", () => {
-  expect(servicesConfig({})).toEqual({ audience: null, users: null, products: null, carts: null, orders: null });
+  expect(servicesConfig({})).toEqual({ audience: null, users: null, products: null, carts: null, orders: null, stock: null });
   expect(servicesConfig(products).products).toBe("http://127.0.0.1:4002");
   expect(servicesConfig({ ...auth, ...users, ...audience }).users).toBe("http://127.0.0.1:4001");
 });

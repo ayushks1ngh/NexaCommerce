@@ -19,6 +19,13 @@ export function required(env: Env, names: string[]): string[] {
   return names.map((name) => env[name]!.trim());
 }
 
+/** The key that services use among themselves (ADR-010). */
+export function loadServiceKey(env: Env = process.env): string {
+  const [key] = required(env, ["SERVICE_KEY"]) as [string];
+  if (!/^[\w-]{32,}$/.test(key)) throw new Error("SERVICE_KEY needs at least 32 letters or digits. Create one with: openssl rand -hex 32");
+  return key;
+}
+
 export function loadConfig(defaultPort: number, env: Env = process.env): ServiceConfig {
   const [databaseUrl, domain, audience] = required(env, [
     "DATABASE_URL",

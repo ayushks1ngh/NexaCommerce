@@ -54,6 +54,7 @@ async function Checkout({ formKey }: { formKey: string }) {
     );
   }
   const { cartVersion, total } = quote.data;
+  const missing = quote.data.items.filter((item) => item.available < item.quantity);
   return (
     <>
       <section aria-label="What you order" className="mt-6">
@@ -64,7 +65,16 @@ async function Checkout({ formKey }: { formKey: string }) {
           </Link>
         </p>
       </section>
-      {addresses.data.items.length === 0 ? (
+      {missing.length > 0 ? (
+        <Notice>
+          There isn&apos;t enough of everything:{" "}
+          {missing.map((i) => `${i.name} (${i.available === 0 ? "sold out" : `${i.available} left`})`).join(", ")}. Please{" "}
+          <Link href="/cart" className={link}>
+            change your cart
+          </Link>{" "}
+          first.
+        </Notice>
+      ) : addresses.data.items.length === 0 ? (
         <Notice>
           You need an address to order.{" "}
           <Link href="/account/addresses/new?for=checkout" className={link}>

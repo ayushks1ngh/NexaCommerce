@@ -1,7 +1,7 @@
 # NexaCommerce Data Architecture
 
 - **Document status:** ACTIVE baseline
-- **Implementation status:** User, Product, Cart and Order Service IMPLEMENTED (`services/*/src/db/schema.ts`); the rest NOT YET IMPLEMENTED
+- **Implementation status:** User, Product, Cart, Order and Inventory Service IMPLEMENTED (`services/*/src/db/schema.ts`); the rest NOT YET IMPLEMENTED
 - **Design maturity:** For the other services, preliminary entity outlines
 - **Last reviewed:** 2026-12-25
 
@@ -38,7 +38,7 @@ A local transaction can atomically update only the owning service’s records. F
 Checkout requires a workflow rather than a distributed database transaction:
 
 1. Order captures validated product/price/address snapshots.
-2. Inventory creates an idempotent, expiring reservation.
+2. Inventory holds the stock for the order; repeating the request is safe.
 3. Payment creates an idempotent provider attempt.
 4. Success commits the order/reservation; failure releases stock; unknown outcomes remain pending and are reconciled.
 5. Retries, duplicate messages/webhooks, and process crashes must be safe.
@@ -104,14 +104,14 @@ Fields are conceptual and may evolve. All durable entities normally have opaque 
 
 ### Inventory — Inventory Service
 
-- Product ID logical reference, location ID if/when multiple locations exist, on-hand quantity, reserved quantity or derivable reservation balance, version.
-- Available is derived (`onHand - reserved`) under defined rules; quantities cannot violate invariants.
-- Adjustments use an append-only reasoned ledger even if a balance row accelerates reads.
+- `stock`: product ID, how many there are (`on_hand`), how many of those are promised to orders (`reserved`). The database refuses to promise more than there are.
+- Available is `on_hand - reserved`. A product without a row has none.
+- `movements`: one row per change of `on_hand`, with the reason, the person or order, and the number afterwards. Rows are only added, and add up to `on_hand`.
 
 ### Inventory reservation (supporting entity)
 
-- Order/checkout reference, product ID, quantity, status, idempotency key, expiry, created/updated timestamps.
-- Expiry/release/commit operations are idempotent and auditable.
+- The order's ID, status (`held`, `committed`, `released`), time it was held; its products and quantities.
+- No expiry. The Order Service settles what is held for long (ADR-010). Every step can be repeated.
 
 ### Payment — Payment Service
 
@@ -152,7 +152,7 @@ Before production:
 
 ## 8. Indexing and query design
 
-- Index primary/unique keys and measured access paths such as Auth0 subject, SKU/slug, order customer plus creation time, provider reference, reservation expiry, and idempotency keys.
+- Index primary/unique keys and measured access paths such as Auth0 subject, SKU/slug, order customer plus creation time, provider reference, held reservations, and idempotency keys.
 - Composite index order follows filter/sort behavior. Partial indexes may support active/published records.
 - Every index has write/storage cost. Use query plans and representative data; do not index every column speculatively.
 - Paginate collections with deterministic ordering, cap queries, avoid N+1 access, and monitor slow queries/connection saturation.
@@ -174,4 +174,4 @@ Retention depends on target jurisdiction and business policy and is an open deci
 
 ## 11. Decisions deferred to implementation
 
-Exact money representation, isolation/locking details of later services, RPO/RTO, retention durations, inventory locations, and provider-specific payment fields remain **PROPOSED/TBD**. ADR-006 decided the query tool, the migration runner, database naming (`<service>_service`) and IDs (random UUIDs). They require phase-specific ADRs or contract updates; this document is not permission to generate schemas ahead of those decisions.
+Exact money representation, isolation/locking details of later services, RPO/RTO, retention durations, and provider-specific payment fields remain **PROPOSED/TBD**. ADR-006 decided the query tool, the migration runner, database naming (`<service>_service`) and IDs (random UUIDs). They require phase-specific ADRs or contract updates; this document is not permission to generate schemas ahead of those decisions.

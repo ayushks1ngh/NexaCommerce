@@ -1,7 +1,7 @@
 # NexaCommerce API Contract Baseline
 
 - **Document status:** ACTIVE baseline
-- **Implementation status:** User, Product, Cart and Order Service IMPLEMENTED (contracts: `services/*/openapi.json`); the rest NOT YET IMPLEMENTED
+- **Implementation status:** User, Product, Cart, Order and Inventory Service IMPLEMENTED (contracts: `services/*/openapi.json`); the rest NOT YET IMPLEMENTED
 - **Scope:** Contract conventions and restrained endpoint outline; not a complete OpenAPI specification
 - **Last reviewed:** 2026-12-25
 
@@ -120,7 +120,7 @@ Cursor pagination is the recommended default for changing/high-volume collection
 
 ## 7. Initial endpoint outline
 
-Except for the User, Product, Cart and Order Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
+Except for the User, Product, Cart, Order and Inventory Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
 
 ### User Service (implemented)
 
@@ -181,18 +181,21 @@ The exact contract is `services/order/openapi.json`. Payments are fake until Pha
 
 Cancellation/refund endpoints are post-MVP and require policy/state-machine design.
 
-### Inventory Service
+### Inventory Service (implemented)
+
+The exact contract is `services/inventory/openapi.json`. "Internal" routes need the service key (ADR-010).
 
 | Method/path | Access | Purpose |
 |---|---|---|
-| `GET /v1/inventory/{productId}` | Internal | Query availability when synchronous validation is needed |
-| `POST /v1/inventory/reservations` | Internal + idempotency | Reserve stock for checkout |
-| `POST /v1/inventory/reservations/{id}/commit` | Internal | Convert reservation after successful payment/order transition |
-| `DELETE /v1/inventory/reservations/{id}` | Internal | Release reservation idempotently |
-| `GET /v1/admin/inventory` | `inventory:read` | View stock |
-| `POST /v1/admin/inventory/{productId}/adjustments` | `inventory:write` | Record reasoned stock adjustment |
-
-Reservation API details are deliberately deferred until Order and Inventory phases model failure and expiry.
+| `GET /v1/stock?ids=` | Public | In stock, only a few left, or sold out |
+| `GET /v1/admin/stock?ids=` | `inventory:read` | Exact numbers |
+| `GET /v1/admin/stock/{productId}` | `inventory:read` | One product with its latest changes |
+| `POST /v1/admin/stock/{productId}/adjustments` | `inventory:write` + `Idempotency-Key` | Add or take away stock, with a reason |
+| `GET /internal/stock?ids=` | Internal | Exact numbers for the checkout |
+| `PUT /internal/reservations/{orderId}` | Internal | Hold stock for an order; safe to repeat |
+| `POST /internal/reservations/{orderId}/commit` | Internal | The order is paid; safe to repeat |
+| `POST /internal/reservations/{orderId}/release` | Internal | The order won't happen; safe to repeat |
+| `GET /internal/reservations?heldForSeconds=` | Internal | What has been held for a while |
 
 ### Payment Service
 

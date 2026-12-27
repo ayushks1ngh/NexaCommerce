@@ -8,6 +8,7 @@ import { toValues } from "@/lib/products/product-form";
 import { unlessDown } from "@/lib/services/client";
 import { Unavailable } from "../../_unavailable";
 import { publish, saveProduct } from "../../actions";
+import { StockSection } from "../_components/stock-section";
 import { ProductForm } from "../_components/product-form";
 
 export const metadata: Metadata = { title: "Edit product" };
@@ -61,6 +62,7 @@ export default async function EditProductPage({
         initial={toValues(product)}
         categories={categories.data.items}
       />
+      <StockSection productId={product.id} />
     </div>
   );
 }

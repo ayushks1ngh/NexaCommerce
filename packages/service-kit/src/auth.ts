@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import type { FastifyRequest } from "fastify";
 import { createRemoteJWKSet, errors, jwtVerify, type JWTPayload, type JWTVerifyGetKey } from "jose";
 import { describe, Problem } from "./problem.js";
@@ -78,4 +79,15 @@ export function requirePermission(caller: Caller, permission: string) {
   if (!caller.permissions.includes(permission)) {
     throw new Problem(403, "MISSING_PERMISSION", `This needs the permission ${permission}.`);
   }
+}
+
+// Some requests come from another service and not from a person, also when nobody is
+// signed in. Those routes are under /internal/ and need a key both services know.
+
+export const asService = (key: string) => `ServiceKey ${key}`;
+
+export function requireService(req: FastifyRequest, key: string | undefined) {
+  const [given, expected] = [req.headers.authorization ?? "", asService(key ?? "")].map((s) => Buffer.from(s)) as [Buffer, Buffer];
+  // Takes the same time however much of it is right.
+  if (!key || given.length !== expected.length || !timingSafeEqual(given, expected)) throw unauthorized();
 }

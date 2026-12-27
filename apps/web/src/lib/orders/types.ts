@@ -13,7 +13,7 @@ export type OrderItem = {
   lineTotal: Money;
 };
 export type Sums = { subtotal: Money; shipping: Money; total: Money };
-export type Quote = Sums & { cartVersion: number; items: OrderItem[] };
+export type Quote = Sums & { cartVersion: number; items: (OrderItem & { available: number })[] };
 
 export type OrderSummary = {
   id: string;

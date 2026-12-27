@@ -41,7 +41,7 @@ An order has the User Service's ID, which lasts (ADR-006), and the token's `sub`
 
 ## Consequences
 
-- Ordering needs all four services to be up. Reading orders needs only this one.
+- Ordering needs the other services to be up. Reading orders needs only this one.
 - A payment that never reached the provider is closed as declined, and the provider then
   refuses it if it arrives late. A real provider must support this, or Phase 8 needs another
   way.
@@ -50,8 +50,8 @@ An order has the User Service's ID, which lasts (ADR-006), and the token's `sub`
 - After a change of identity provider, `owner` has to be updated once, using the customer ID.
 - Orders contain names and addresses. How long to keep them is open, and must be decided
   before real customers use the shop.
-- Shipping isn't connected to stock: something can be sold that isn't there, until Phase 7.
+- Stock is held and sold as described in ADR-010.
 
 ## Revisit when
 
-Stock (Phase 7) and real payments (Phase 8) add steps between storing and confirming.
+Real payments (Phase 8) add steps between storing and confirming.
