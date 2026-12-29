@@ -8,6 +8,7 @@ import { request } from "node:https";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { brokerUrl, startProxy } from "../../../packages/service-kit/dist/testing.js";
 import { startIdentityProvider } from "./identity-provider.mjs";
 
 const PROVIDER = "tenant.auth.test";
@@ -55,6 +56,9 @@ export async function launch({ services = [] } = {}) {
     E2E_PROVIDER_HOST: PROVIDER, E2E_PROVIDER_PORT: String(idpPort),
   };
 
+  // The services reach the broker through this, so that a test can cut it off.
+  const broker = await startProxy(Number(new URL(brokerUrl("order")).port));
+
   const output = { log: "" };
   const children = new Set();
   function start(args, env, cwd) {
@@ -67,6 +71,7 @@ export async function launch({ services = [] } = {}) {
   }
   function stop() {
     for (const child of children) child.kill();
+    void broker.close();
     idp.server.close();
     idp.server.closeAllConnections();
   }
@@ -93,6 +98,8 @@ export async function launch({ services = [] } = {}) {
           ...(["cart", "order"].includes(name) && { PRODUCT_SERVICE_URL: running.product.url }),
           ...(name === "order" && { USER_SERVICE_URL: running.user.url, CART_SERVICE_URL: running.cart.url, INVENTORY_SERVICE_URL: running.inventory.url,
             SETTLE_AFTER_SECONDS: "2" }),
+          ...(name === "notification" && { USER_SERVICE_URL: running.user.url }),
+          ...(["order", "notification"].includes(name) && { BROKER_URL: brokerUrl(name, broker.port) }),
           ...(["order", "inventory"].includes(name) && { SERVICE_KEY: serviceKey }) }, cwd);
         await ready(`${this.url}/health/ready`);
       },
@@ -118,6 +125,7 @@ export async function launch({ services = [] } = {}) {
     ...(running.cart && { CART_SERVICE_URL: running.cart.url }),
     ...(running.inventory && { INVENTORY_SERVICE_URL: running.inventory.url }),
     ...(running.order && { ORDER_SERVICE_URL: running.order.url }),
+    ...(running.notification && { NOTIFICATION_SERVICE_URL: running.notification.url }),
     ...(running.product && { PRODUCT_SERVICE_URL: running.product.url }),
   });
   await ready(base);
@@ -160,7 +168,7 @@ export async function launch({ services = [] } = {}) {
   }
 
   return {
-    audience: AUDIENCE, base, browser, clientSecret, idp, output, services: running,
+    audience: AUDIENCE, base, broker, browser, clientSecret, idp, output, services: running,
     /** The same build without any settings. */
     async startBare() {
       const barePort = await freePort();

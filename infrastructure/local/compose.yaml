@@ -1,5 +1,5 @@
-# PostgreSQL for local development and tests. Not for deployment: the passwords
-# are public, which is fine only because the port is bound to this computer.
+# PostgreSQL and RabbitMQ for local development and tests. Not for deployment: the
+# passwords are public, which is fine only because the ports are bound to this computer.
 name: nexacommerce
 services:
   postgres:
@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_PASSWORD: local-only
       # Every service gets its own database, and one for its tests.
-      SERVICES: user product cart order inventory
+      SERVICES: user product cart order inventory notification
     ports: ["127.0.0.1:${POSTGRES_PORT:-55440}:5432"]
     volumes:
       - data:/var/lib/postgresql/data
@@ -18,5 +18,22 @@ services:
       interval: 1s
       timeout: 3s
       retries: 60
+  # Exchanges, queues, retries and who may do what: broker.json. "nexa" is for
+  # development; "nexa_test" is the same with short delays.
+  rabbitmq:
+    image: rabbitmq:4.4.2-alpine
+    # The stored data belongs to this name.
+    hostname: rabbitmq
+    ports: ["127.0.0.1:${BROKER_PORT:-55672}:5672"]
+    volumes:
+      - broker:/var/lib/rabbitmq
+      - ./broker.json:/etc/rabbitmq/broker.json:ro
+      - ./broker.conf:/etc/rabbitmq/conf.d/nexa.conf:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 3s
+      timeout: 10s
+      retries: 30
 volumes:
   data:
+  broker:

@@ -261,7 +261,7 @@ describe("stock", () => {
     const { id } = (await c.order({ paymentMethod: "test_timeout" })).body;
     await cleanUp();
     expect(shelf.orders.get(id)!.status).toBe("held");
-    await settlePending(db, provider, 0);
+    await settlePending(db, provider, 0, () => {});
     await cleanUp();
     expect(shelf.orders.get(id)!.status).toBe("sold");
   });
@@ -305,9 +305,9 @@ describe("a payment", () => {
     const { body } = await c.order({ paymentMethod: "test_timeout" });
     expect(body.status).toBe("pending_payment");
     expect(c.account.cart.items).toEqual([]);
-    await settlePending(db, provider, 60); // could still be on its way
+    await settlePending(db, provider, 60, () => {}); // could still be on its way
     expect((await c.stored())[0]!.status).toBe("pending_payment");
-    await Promise.all([settlePending(db, provider, 0), settlePending(db, provider, 0)]);
+    await Promise.all([settlePending(db, provider, 0, () => {}), settlePending(db, provider, 0, () => {})]);
     expect(statuses((await c.call("GET", `/v1/orders/${body.id}`)).body)).toEqual(["pending_payment", "confirmed"]);
   });
 
@@ -315,7 +315,7 @@ describe("a payment", () => {
     const c = await customer();
     const { body } = await c.order({ paymentMethod: "test_timeout" });
     await db.delete(fakePayments).where(eq(fakePayments.orderId, body.id)); // as after a crash
-    await settlePending(db, provider, 0);
+    await settlePending(db, provider, 0, () => {});
     expect((await c.stored())[0]!.status).toBe("payment_failed");
     expect(await provider.pay(body.id, "35.00", "test_approve")).toBe("declined");
   });
@@ -324,7 +324,7 @@ describe("a payment", () => {
     const [a, b] = [await customer(), await customer()];
     const first = (await a.order({ paymentMethod: "test_timeout" })).body.id;
     await b.order({ paymentMethod: "test_timeout" });
-    await settlePending(db, { ...provider, settle: (id) => (id === first ? Promise.reject(new Error("down")) : provider.settle(id)) }, 0);
+    await settlePending(db, { ...provider, settle: (id) => (id === first ? Promise.reject(new Error("down")) : provider.settle(id)) }, 0, () => {});
     expect((await a.stored())[0]!.status).toBe("pending_payment");
     expect((await b.stored())[0]!.status).toBe("confirmed");
   });

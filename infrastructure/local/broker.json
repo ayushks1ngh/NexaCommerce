@@ -1,0 +1,46 @@
+{
+  "users": [
+    {"name": "order", "password_hash": "SlkymiozaGMYaTNaSa40nowc1B5oWv4kWquWYlypwiQkQxQA", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": []},
+    {"name": "notification", "password_hash": "SlkymiozaGMYaTNaSa40nowc1B5oWv4kWquWYlypwiQkQxQA", "hashing_algorithm": "rabbit_password_hashing_sha256", "tags": []}
+  ],
+  "vhosts": [
+    {"name": "nexa"},
+    {"name": "nexa_test"}
+  ],
+  "exchanges": [
+    {"name": "nexa.events", "vhost": "nexa", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+    {"name": "notification", "vhost": "nexa", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+    {"name": "nexa.events", "vhost": "nexa_test", "type": "topic", "durable": true, "auto_delete": false, "internal": false, "arguments": {}},
+    {"name": "notification", "vhost": "nexa_test", "type": "direct", "durable": true, "auto_delete": false, "internal": false, "arguments": {}}
+  ],
+  "queues": [
+    {"name": "notification.orders", "vhost": "nexa", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum"}},
+    {"name": "notification.orders.dead", "vhost": "nexa", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum"}},
+    {"name": "notification.orders", "vhost": "nexa_test", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum"}},
+    {"name": "notification.orders.dead", "vhost": "nexa_test", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum"}}
+  ],
+  "bindings": [
+    {"source": "nexa.events", "vhost": "nexa", "destination": "notification.orders", "destination_type": "queue", "routing_key": "order.confirmed.v1", "arguments": {}},
+    {"source": "nexa.events", "vhost": "nexa", "destination": "notification.orders", "destination_type": "queue", "routing_key": "order.payment_failed.v1", "arguments": {}},
+    {"source": "nexa.events", "vhost": "nexa", "destination": "notification.orders", "destination_type": "queue", "routing_key": "order.shipped.v1", "arguments": {}},
+    {"source": "nexa.events", "vhost": "nexa", "destination": "notification.orders", "destination_type": "queue", "routing_key": "order.delivered.v1", "arguments": {}},
+    {"source": "notification", "vhost": "nexa", "destination": "notification.orders", "destination_type": "queue", "routing_key": "orders", "arguments": {}},
+    {"source": "notification", "vhost": "nexa", "destination": "notification.orders.dead", "destination_type": "queue", "routing_key": "orders.dead", "arguments": {}},
+    {"source": "nexa.events", "vhost": "nexa_test", "destination": "notification.orders", "destination_type": "queue", "routing_key": "order.confirmed.v1", "arguments": {}},
+    {"source": "nexa.events", "vhost": "nexa_test", "destination": "notification.orders", "destination_type": "queue", "routing_key": "order.payment_failed.v1", "arguments": {}},
+    {"source": "nexa.events", "vhost": "nexa_test", "destination": "notification.orders", "destination_type": "queue", "routing_key": "order.shipped.v1", "arguments": {}},
+    {"source": "nexa.events", "vhost": "nexa_test", "destination": "notification.orders", "destination_type": "queue", "routing_key": "order.delivered.v1", "arguments": {}},
+    {"source": "notification", "vhost": "nexa_test", "destination": "notification.orders", "destination_type": "queue", "routing_key": "orders", "arguments": {}},
+    {"source": "notification", "vhost": "nexa_test", "destination": "notification.orders.dead", "destination_type": "queue", "routing_key": "orders.dead", "arguments": {}}
+  ],
+  "policies": [
+    {"vhost": "nexa", "name": "notification.orders", "pattern": "^notification\\.orders$", "apply-to": "quorum_queues", "priority": 0, "definition": {"dead-letter-exchange": "notification", "dead-letter-routing-key": "orders.dead", "dead-letter-strategy": "at-least-once", "overflow": "reject-publish", "delivery-limit": 8, "delayed-retry-type": "all", "delayed-retry-min": 2000, "delayed-retry-max": 60000}},
+    {"vhost": "nexa_test", "name": "notification.orders", "pattern": "^notification\\.orders$", "apply-to": "quorum_queues", "priority": 0, "definition": {"dead-letter-exchange": "notification", "dead-letter-routing-key": "orders.dead", "dead-letter-strategy": "at-least-once", "overflow": "reject-publish", "delivery-limit": 3, "delayed-retry-type": "all", "delayed-retry-min": 20, "delayed-retry-max": 100}}
+  ],
+  "permissions": [
+    {"user": "order", "vhost": "nexa", "configure": "^$", "write": "^nexa\\.events$", "read": "^$"},
+    {"user": "notification", "vhost": "nexa", "configure": "^$", "write": "^notification$", "read": "^notification\\."},
+    {"user": "order", "vhost": "nexa_test", "configure": "^$", "write": "^nexa\\.events$", "read": "^$"},
+    {"user": "notification", "vhost": "nexa_test", "configure": "^$", "write": "^notification$", "read": "^notification\\."}
+  ]
+}
