@@ -2,6 +2,7 @@ import { Problem } from "@nexacommerce/service-kit";
 import { and, asc, desc, eq, getTableColumns, inArray, lt, sql, type SQL } from "drizzle-orm";
 import type { Db } from "./db/client.js";
 import { events, items, orders, type Order, type OrderEvent, type OrderItem, type Status } from "./db/schema.js";
+import { record } from "./outbox.js";
 import type { Outcome, Payments } from "./payments.js";
 import type { AdminSearch } from "./schemas.js";
 import type { Stock } from "./stock.js";
@@ -66,25 +67,32 @@ export const listAll = (db: Db, s: AdminSearch) =>
     s,
   );
 
-/** Change the status if it is still `from`, and write it down. False if it wasn't. */
-async function move(db: Db, id: string, from: Status, to: Status, actor: string | null): Promise<boolean> {
+/**
+ * Change the status if it is still `from`, write it down, and leave word for the other
+ * services: all of it or nothing. False if the status was a different one.
+ */
+async function move(db: Db, id: string, from: Status, to: Status, actor: string | null, requestId: string | null): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [moved] = await tx
       .update(orders)
       .set({ status: to, version: sql`${orders.version} + 1`, updatedAt: sql`now()` })
       .where(and(eq(orders.id, id), eq(orders.status, from)))
-      .returning({ version: orders.version });
-    if (moved) await tx.insert(events).values({ orderId: id, version: moved.version, status: to, actor });
+      .returning();
+    if (moved) {
+      await tx.insert(events).values({ orderId: id, version: moved.version, status: to, actor });
+      await record(tx, moved, requestId);
+    }
     return moved !== undefined;
   });
 }
 
-export const recordPayment = (db: Db, id: string, outcome: Outcome) =>
-  move(db, id, "pending_payment", outcome === "approved" ? "confirmed" : "payment_failed", null);
+/** `requestId`: the request it belongs to, or null when nobody is waiting. */
+export const recordPayment = (db: Db, id: string, outcome: Outcome, requestId: string | null) =>
+  move(db, id, "pending_payment", outcome === "approved" ? "confirmed" : "payment_failed", null, requestId);
 
-export async function transition(db: Db, id: string, to: "shipped" | "delivered", actor: string): Promise<void> {
+export async function transition(db: Db, id: string, to: "shipped" | "delivered", actor: string, requestId: string | null): Promise<void> {
   const { status } = await getOrder(db, id);
-  if (NEXT[status].includes(to) && (await move(db, id, status, to, actor))) return;
+  if (NEXT[status].includes(to) && (await move(db, id, status, to, actor, requestId))) return;
   // Done already: a repeated request, or a colleague who was faster.
   if ((await getOrder(db, id)).status !== to) {
     throw new Problem(409, "NOT_POSSIBLE", `An order that is ${status.replace("_", " ")} can't become ${to}.`);
@@ -95,7 +103,7 @@ export async function transition(db: Db, id: string, to: "shipped" | "delivered"
  * Orders whose payment was never answered, or that a crash left behind: ask the
  * provider what became of them. `olderThan` leaves out those still being paid.
  */
-export async function settlePending(db: Db, payments: Payments, olderThan: number): Promise<number> {
+export async function settlePending(db: Db, payments: Payments, olderThan: number, failed: (orderId: string) => void): Promise<number> {
   const open = await db
     .select({ id: orders.id })
     .from(orders)
@@ -105,8 +113,11 @@ export async function settlePending(db: Db, payments: Payments, olderThan: numbe
   let settled = 0;
   for (const { id } of open) {
     // One that still can't be answered must not hold up the others.
-    const outcome = await payments.settle(id).catch(() => null);
-    if (outcome && (await recordPayment(db, id, outcome))) settled++;
+    try {
+      if (await recordPayment(db, id, await payments.settle(id), null)) settled++;
+    } catch {
+      failed(id);
+    }
   }
   return settled;
 }

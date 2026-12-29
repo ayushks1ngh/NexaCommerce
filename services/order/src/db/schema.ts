@@ -1,5 +1,6 @@
+import type { Event } from "@nexacommerce/service-kit/messaging";
 import { sql } from "drizzle-orm";
-import { check, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const moment = (name: string) => timestamp(name, { withTimezone: true }).notNull().defaultNow();
 const money = (name: string) => numeric(name, { precision: 14, scale: 2 }).notNull();
@@ -88,6 +89,27 @@ export const events = pgTable(
     at: moment("at"),
   },
   (t) => [primaryKey({ columns: [t.orderId, t.version] })],
+);
+
+/**
+ * Events on their way to the other services (ADR-011). Written together with the
+ * change they are about, so that neither exists without the other.
+ */
+export const outbox = pgTable(
+  "outbox",
+  {
+    /** The event's own ID. */
+    id: uuid("id").primaryKey(),
+    // Not `serial`: its sequence would need a permission of its own.
+    position: bigint("position", { mode: "number" }).generatedAlwaysAsIdentity(),
+    event: jsonb("event").$type<Event>().notNull(),
+    createdAt: moment("created_at"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("outbox_waiting_idx").on(t.position).where(sql`${t.sentAt} is null`),
+    index("outbox_sent_idx").on(t.sentAt).where(sql`${t.sentAt} is not null`),
+  ],
 );
 
 /** The memory of the fake payment provider. Goes away with it in Phase 8. */

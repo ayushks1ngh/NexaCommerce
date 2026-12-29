@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
+import { hasNotifications, listNotifications } from "@/lib/notifications/client";
 import { hasOrders } from "@/lib/orders/client";
 import { unlessDown } from "@/lib/services/client";
 import { getAddresses, getProfile, hasUserService } from "@/lib/users/client";
@@ -38,9 +40,25 @@ export default async function AccountPage() {
           </Link>
         </p>
       )}
+      {hasNotifications() && (
+        <p className="mt-3 text-sm">
+          <Link href="/account/messages" className="underline underline-offset-4">
+            Messages
+            <Suspense>
+              <Unread />
+            </Suspense>
+          </Link>
+        </p>
+      )}
       {hasUserService() && <Saved />}
     </div>
   );
+}
+
+/** How many are new. If that isn't known, the link is enough. */
+async function Unread() {
+  const result = await unlessDown(() => listNotifications("limit=1"));
+  return result?.ok && result.data.unread > 0 ? ` (${result.data.unread} new)` : null;
 }
 
 /** What the User Service keeps. Without it, the rest of the page still works. */

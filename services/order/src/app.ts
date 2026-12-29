@@ -79,7 +79,7 @@ export async function buildApp({ db, neighbours, payments, stock, ...options }: 
     },
     async (req) => {
       const { subject } = caller(req, "orders:write");
-      await O.transition(db, req.params.orderId, req.body.status, subject);
+      await O.transition(db, req.params.orderId, req.body.status, subject, req.id);
       return adminView(await O.getOrder(db, req.params.orderId));
     },
   );

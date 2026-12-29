@@ -1,4 +1,4 @@
-// From the cart to a delivered order, with all five real services.
+// From the cart to a delivered order, with all six real services.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
@@ -7,7 +7,7 @@ import { people } from "./identity-provider.mjs";
 
 let app, manage, restock, categoryId;
 before(async () => {
-  app = await launch({ services: ["user", "product", "cart", "inventory", "order"] });
+  app = await launch({ services: ["user", "product", "cart", "inventory", "order", "notification"] });
   const token = app.idp.apiToken(app.audience, "auth0|staff", { permissions: ["products:write", "products:publish"] });
   manage = async (method, path, body) => {
     const res = await fetch(`${app.services.product.url}/v1/admin${path}`, {
@@ -267,6 +267,61 @@ test("an outage is reported, and trying again after it orders once", async () =>
   assert.equal((await c.send(form)).status, 303);
   assert.equal((await c.send(form)).status, 303);
   assert.equal((await c.orders()).size, 1);
+});
+
+/** Look until it is there. Messages come by themselves, a moment later. */
+async function eventually(c, path, expected) {
+  for (let i = 0; ; i++) {
+    const html = text(await c.read(path));
+    if (expected.test(html)) return html;
+    assert.ok(i < 60, `${path} never showed ${expected}`);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+const MESSAGES = "/account/messages";
+
+test("customers are told what happens to their orders", async () => {
+  const [c, other] = [await shopper(), await shopper()];
+  assert.match(text(await c.read(MESSAGES)), /nothing here yet/);
+  await c.buy("test_decline");
+  await eventually(c, MESSAGES, /payment was declined/);
+  const { location } = await c.buy();
+  const html = await eventually(c, MESSAGES, /is confirmed/);
+  assert.ok(html.includes(new URL(location, app.base).pathname));
+  assert.ok(html.indexOf("is confirmed") < html.indexOf("was declined"), "the latest first");
+  assert.match(text(await c.read("/account")), /\(2 new\)/);
+  assert.match(text(await other.read(MESSAGES)), /nothing here yet/);
+
+  await c.submit(MESSAGES, "Mark as read");
+  assert.doesNotMatch(await c.read(MESSAGES), /Mark as read/);
+  assert.doesNotMatch(text(await c.read("/account")), /new\)/);
+  assert.match((await app.browser().visit(MESSAGES)).headers.get("location"), /\/auth\/login/);
+});
+
+test("without the broker the shop goes on, and the messages come later", async () => {
+  const c = await shopper();
+  app.broker.cut();
+  const { status, location } = await c.buy();
+  assert.equal(status, 303);
+  assert.match(text(await c.read(location)), /Your order is confirmed/);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  assert.match(text(await c.read(MESSAGES)), /nothing here yet/);
+  // The Order Service even restarts meanwhile. What it wrote down is still there.
+  await app.services.order.stop();
+  await app.services.order.start();
+  app.broker.restore();
+  await eventually(c, MESSAGES, /is confirmed/);
+});
+
+test("messages wait for the Notification Service, and nothing else does", async () => {
+  const c = await shopper();
+  await app.services.notification.stop();
+  assert.equal((await c.buy()).status, 303);
+  assert.match(text(await c.read(MESSAGES)), /can't be shown right now/);
+  assert.match(text(await c.read("/account")), /Your account[\s\S]*Addresses/);
+  await app.services.notification.start();
+  const html = await eventually(c, MESSAGES, /is confirmed/);
+  assert.equal(html.match(/is confirmed/g).length, 1);
 });
 
 test("tokens and customers stay out of the logs", async () => {

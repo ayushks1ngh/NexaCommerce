@@ -5,11 +5,12 @@ application with a product catalog, sign-in through Auth0, an account page and a
 admin area for the catalog. Products come from the Product Service (`services/product`),
 saved profiles and addresses from the User Service (`services/user`), the cart from the
 Cart Service (`services/cart`), orders from the Order Service (`services/order`),
-stock from the Inventory Service (`services/inventory`). Each is optional:
+stock from the Inventory Service (`services/inventory`), messages about orders from the
+Notification Service (`services/notification`). Each is optional:
 pages that need a missing one say so.
 
 See `../../docs/ROADMAP.md` for phase sequencing and `../../docs/LEARNING/PHASE-1.md`
-to `PHASE-7.md` for the learning records.
+to `PHASE-9.md` for the learning records.
 
 ## Requirements
 
@@ -42,7 +43,7 @@ That is enough to run the storefront without sign-in. To see products, start
 | Lint | `npm run lint` | ESLint (includes `jsx-a11y` accessibility rules). |
 | Type-check | `npx tsc --noEmit` | Strict TypeScript check. |
 | Test | `npm test` | Run the Vitest unit/component/accessibility suite once. |
-| End-to-end | `npm run test:e2e` | Runs the production build with a local identity provider and the real services. First run `npm run build` here, `npm ci && npm run build` in the repository root, and start the database: `docker compose -f ../../infrastructure/local/compose.yaml up -d --wait`. Needs `openssl`. |
+| End-to-end | `npm run test:e2e` | Runs the production build with a local identity provider and the real services. First run `npm run build` here, `npm ci && npm run build` in the repository root, and start the database and the broker: `docker compose -f ../../infrastructure/local/compose.yaml up -d --wait`. Needs `openssl`. |
 | Test (watch) | `npm run test:watch` | Run Vitest in watch mode. |
 
 ## Routes
@@ -52,6 +53,7 @@ That is enough to run the storefront without sign-in. To see products, start
 - `/products/[slug]` — product detail.
 - `/account` — needs sign-in. With the User Service: display name and addresses.
 - `/account/addresses/new`, `/account/addresses/[addressId]` — add, change or delete an address.
+- `/account/messages` — what happened to the customer's orders. Needs the Notification Service.
 - `/cart` — needs sign-in and the Cart Service. Products are added on their own page.
 - `/checkout`, `/orders`, `/orders/[orderId]` — need sign-in and the Order Service. Payments are fake.
 - `/admin/products/[productId]` — also shows and changes the stock, with the permissions

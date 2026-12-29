@@ -29,6 +29,10 @@ If your local database is older than this service, first run
 To show it in the storefront, set `ORDER_SERVICE_URL=http://127.0.0.1:4004` in
 `apps/web/.env.local`, next to the addresses of the other services.
 
+With `BROKER_URL` set, the service tells others what happens to orders
+([events](../../docs/EVENTS.md)). Without it, or while RabbitMQ is away, ordering works all the same
+and the events wait in the table `outbox`.
+
 `SETTLE_AFTER_SECONDS` (30 if not set) is how old an unanswered payment must be before the
 service asks the provider about it, and how long stock may be held before the service checks
 what became of the order. It must be longer than ordering can take.
@@ -54,6 +58,17 @@ what became of the order. It must be longer than ordering can take.
   until the provider can tell. It is never guessed.
 - Staff can mark a paid order as shipped, then as delivered. Every step is on record, with
   the person who did it.
+
+- Every change of status comes with an event, in the same transaction: both or neither (ADR-011).
+
+## When something is wrong
+
+- **`events are waiting to be sent`:** the broker is away or refuses them. The lines before say
+  which. They are sent when it is back; nothing has to be done by hand.
+- **`no queue takes this event`:** the broker's setup lacks a binding for this type
+  (`infrastructure/local/broker.json`).
+- **`payment could not be settled`** or **`stock could not be settled`:** the order's ID is in the line. The
+  service tries again by itself; if it stays, look at that order.
 
 ## Statuses
 

@@ -1,6 +1,7 @@
 import { generateKeyPairSync, randomUUID, type KeyObject } from "node:crypto";
 import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
+import { connect as dial, createServer as listen, type AddressInfo, type Socket } from "node:net";
+import { connect as connectAmqp } from "amqplib";
 import type { FastifyInstance, InjectOptions } from "fastify";
 import { SignJWT } from "jose";
 import postgres from "postgres";
@@ -109,4 +110,54 @@ export async function startTestService(buildApp: (options: ServiceOptions) => Pr
       server.closeAllConnections();
     },
   };
+}
+
+/** The broker's place for tests, as a service. */
+export const brokerUrl = (service: string, port: number | string = process.env.BROKER_PORT ?? 55672) =>
+  `amqp://${service}:local-only@127.0.0.1:${port}/nexa_test`;
+
+export async function emptyQueue(service: string, queue: string) {
+  const connection = await connectAmqp(brokerUrl(service));
+  const channel = await connection.createChannel();
+  await channel.purgeQueue(queue);
+  await connection.close();
+}
+
+/** A way to the port `to` that can be cut, to see what happens when a service goes away. */
+export async function startProxy(to: number) {
+  const open = new Set<Socket>();
+  let up = true;
+  const server = listen((from) => {
+    if (!up) return void from.destroy();
+    const onward = dial(to, "127.0.0.1");
+    for (const [a, b] of [[from, onward], [onward, from]] as const) {
+      open.add(a);
+      a.pipe(b);
+      a.on("error", () => {});
+      a.on("close", () => (open.delete(a), b.destroy()));
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const cut = () => {
+    up = false;
+    for (const socket of open) socket.destroy();
+  };
+  return {
+    port: (server.address() as AddressInfo).port,
+    cut,
+    restore: () => void (up = true),
+    async close() {
+      cut();
+      server.close();
+    },
+  };
+}
+
+/** Wait for something that happens by itself, but not for ever. */
+export async function until(done: () => boolean | Promise<boolean>, ms = 4000) {
+  const end = Date.now() + ms;
+  while (!(await done())) {
+    if (Date.now() > end) throw new Error("It didn't happen in time");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
 }

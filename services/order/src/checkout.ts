@@ -72,7 +72,7 @@ export async function placeOrder(c: Checkout, asker: Asker, owner: string, reque
     log.warn({ order: order.reference }, "payment outcome unknown");
   }
   if (outcome) {
-    await recordPayment(c.db, order.id, outcome);
+    await recordPayment(c.db, order.id, outcome, asker.requestId);
     await (outcome === "approved" ? c.stock.sell(order.id) : c.stock.giveBack(order.id)).catch(() => {
       log.warn({ order: order.reference }, "stock not settled yet");
     });
