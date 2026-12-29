@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { ActionButton } from "@/app/_components/action-button";
 import { OrderDetail } from "@/app/orders/_components/order-detail";
 import { requireRole } from "@/lib/auth/session";
-import { getAnyOrder, hasOrders } from "@/lib/orders/client";
+import { getAnyOrder } from "@/lib/orders/client";
 import { STATUS } from "@/lib/orders/labels";
 import { unlessDown } from "@/lib/services/client";
+import { hasAccounts } from "@/lib/services/config";
 import { Unavailable } from "../../_unavailable";
 import { move } from "../actions";
 
@@ -16,7 +17,7 @@ export const instant = false;
 export default async function AdminOrderPage({ params }: PageProps<"/admin/orders/[orderId]">) {
   await requireRole("admin", "/admin/orders");
   const { orderId } = await params;
-  const result = hasOrders() ? await unlessDown(() => getAnyOrder(orderId)) : null;
+  const result = hasAccounts() ? await unlessDown(() => getAnyOrder(orderId)) : null;
   if (result && !result.ok && result.code !== "MISSING_PERMISSION") notFound();
   if (!result?.ok) return <Unavailable result={result} service="Order Service" />;
   const order = result.data;

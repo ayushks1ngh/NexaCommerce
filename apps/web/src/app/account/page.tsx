@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/session";
-import { hasNotifications, listNotifications } from "@/lib/notifications/client";
-import { hasOrders } from "@/lib/orders/client";
+import { listNotifications } from "@/lib/notifications/client";
 import { unlessDown } from "@/lib/services/client";
-import { getAddresses, getProfile, hasUserService } from "@/lib/users/client";
+import { hasAccounts } from "@/lib/services/config";
+import { getAddresses, getProfile } from "@/lib/users/client";
 import { AddressCard } from "./_components/address-card";
 import { NameForm } from "./_components/name-form";
 
@@ -33,24 +33,24 @@ export default async function AccountPage() {
           </>
         )}
       </dl>
-      {hasOrders() && (
-        <p className="mt-6 text-sm">
-          <Link href="/orders" className="underline underline-offset-4">
-            Your orders
-          </Link>
-        </p>
+      {hasAccounts() && (
+        <>
+          <p className="mt-6 text-sm">
+            <Link href="/orders" className="underline underline-offset-4">
+              Your orders
+            </Link>
+          </p>
+          <p className="mt-3 text-sm">
+            <Link href="/account/messages" className="underline underline-offset-4">
+              Messages
+              <Suspense>
+                <Unread />
+              </Suspense>
+            </Link>
+          </p>
+          <Saved />
+        </>
       )}
-      {hasNotifications() && (
-        <p className="mt-3 text-sm">
-          <Link href="/account/messages" className="underline underline-offset-4">
-            Messages
-            <Suspense>
-              <Unread />
-            </Suspense>
-          </Link>
-        </p>
-      )}
-      {hasUserService() && <Saved />}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import fastify, { LogController, type FastifyBaseLogger, type FastifyInstance, t
 import type { JWTVerifyGetKey } from "jose";
 import { Type } from "typebox";
 import { auth0Keys, authenticator, requirePermission, requireService, type Caller } from "./auth.js";
-import type { ServiceConfig } from "./config.js";
+import type { ServerConfig } from "./config.js";
 import { describe, handleErrors, Problem, ProblemSchema } from "./problem.js";
 
 // What every service does the same way: who is calling, how requests are checked,
@@ -40,7 +40,11 @@ const addressChecks = new Ajv({ allErrors: true, coerceTypes: true, useDefaults:
 addFormats(bodyChecks);
 addFormats(addressChecks);
 
-export async function createService(options: ServiceOptions, definition: Definition) {
+/**
+ * What anything that answers requests needs: request IDs, a log without contents,
+ * errors in one format, health. `ready` resolves when the work can be done.
+ */
+export function createServer(options: Pick<ServiceOptions, "logger">, ready: () => Promise<unknown>) {
   const app = fastify({
     logger: options.logger ?? false,
     // The default request log has the full address, search text included.
@@ -70,6 +74,23 @@ export async function createService(options: ServiceOptions, definition: Definit
     );
   });
 
+  // For whatever runs the server, so no sign-in.
+  app.get("/health/live", { schema: { hide: true } }, async () => ({ status: "ok" }));
+  app.get("/health/ready", { schema: { hide: true } }, async (req) => {
+    try {
+      await ready();
+    } catch (error) {
+      req.log.error({ failure: describe(error) }, "database unavailable");
+      throw new Problem(503, "NOT_READY", "The database can't be reached.");
+    }
+    return { status: "ok" };
+  });
+  return app;
+}
+
+export async function createService(options: ServiceOptions, definition: Definition) {
+  const app = createServer(options, definition.ready);
+
   app.addSchema(ProblemSchema);
   await app.register(swagger, {
     refResolver: { buildLocalReference: (schema) => String(schema.$id) },
@@ -81,18 +102,6 @@ export async function createService(options: ServiceOptions, definition: Definit
         ...(definition.serviceKey !== undefined && { serviceKey: { type: "http", scheme: "ServiceKey" } }),
       } },
     },
-  });
-
-  // Health: for whatever runs the service, so no sign-in.
-  app.get("/health/live", { schema: { hide: true } }, async () => ({ status: "ok" }));
-  app.get("/health/ready", { schema: { hide: true } }, async (req) => {
-    try {
-      await definition.ready();
-    } catch (error) {
-      req.log.error({ failure: describe(error) }, "database unavailable");
-      throw new Problem(503, "NOT_READY", "The database can't be reached.");
-    }
-    return { status: "ok" };
   });
 
   const authenticate = authenticator(options);
@@ -142,9 +151,9 @@ export async function writeContract(build: (options: ServiceOptions) => Promise<
 
 /** Start listening, and stop cleanly: finish what is in progress, then let go of the database. */
 export async function run(
-  config: ServiceConfig,
+  config: ServerConfig,
   build: (options: ServiceOptions) => Promise<FastifyInstance>,
-  close: () => Promise<unknown>,
+  close: () => Promise<unknown> = async () => {},
 ) {
   const app = await build({ ...config, keys: auth0Keys(config.issuer), logger: { level: config.logLevel } });
   for (const signal of ["SIGINT", "SIGTERM"] as const) {

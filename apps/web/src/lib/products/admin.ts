@@ -1,18 +1,11 @@
 import "server-only";
 import { callAsUser, type Method } from "@/lib/services/client";
-import { servicesConfig } from "@/lib/services/config";
 import type { AdminProduct, Category, Page, ProductInput } from "./types";
 
 // The catalog for staff, never from a cache. The service checks the permission.
 
-/** Staff act as themselves, so this needs access tokens as well as the service. */
-export const canManageCatalog = () => {
-  const { audience, products } = servicesConfig();
-  return audience !== null && products !== null;
-};
-
 const admin = <T>(method: Method, path: string, body?: object, version?: number) =>
-  callAsUser<T>(method, `${servicesConfig().products}/v1/admin${path}`, {
+  callAsUser<T>(method, `/admin${path}`, {
     body,
     headers: version === undefined ? {} : { "if-match": `"${version}"` },
   });

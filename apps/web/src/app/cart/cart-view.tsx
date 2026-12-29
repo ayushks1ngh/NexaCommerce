@@ -9,7 +9,7 @@ import { QuantityForm } from "./quantity-form";
 const link = "underline underline-offset-4";
 const notice = "rounded-md border border-border p-4 text-sm";
 
-export function CartView({ cart, canOrder }: { cart: Cart; canOrder: boolean }) {
+export function CartView({ cart }: { cart: Cart }) {
   if (cart.items.length === 0) {
     return (
       <p className="mt-6 text-muted">
@@ -32,7 +32,7 @@ export function CartView({ cart, canOrder }: { cart: Cart; canOrder: boolean }) 
         {unavailable > 0 && (
           <p className={notice}>
             {unavailable === 1 ? "One product is" : `${unavailable} products are`} no longer for sale
-            and not part of the total.{canOrder && " Please remove what is gone before you order."}
+            and not part of the total. Please remove what is gone before you order.
           </p>
         )}
       </div>
@@ -52,7 +52,7 @@ export function CartView({ cart, canOrder }: { cart: Cart; canOrder: boolean }) 
       <p className="mt-2 text-sm text-muted">
         Shipping is added at checkout, where prices are checked again.
       </p>
-      {canOrder && cart.current && unavailable === 0 && (
+      {cart.current && unavailable === 0 && (
         <p className="mt-6">
           <Link
             href="/checkout"

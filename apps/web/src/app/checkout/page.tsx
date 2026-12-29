@@ -6,9 +6,10 @@ import { AddressLines } from "@/app/_components/address-lines";
 import { OrderLines } from "@/app/orders/_components/order-lines";
 import { requireUser } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/format";
-import { getQuote, hasOrders } from "@/lib/orders/client";
+import { getQuote } from "@/lib/orders/client";
 import { PAYMENT } from "@/lib/orders/labels";
 import { unlessDown } from "@/lib/services/client";
+import { hasAccounts } from "@/lib/services/config";
 import { getAddresses } from "@/lib/users/client";
 import { order } from "./actions";
 import { CheckoutForm } from "./checkout-form";
@@ -30,7 +31,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
 }
 
 async function Checkout({ formKey }: { formKey: string }) {
-  const loaded = hasOrders()
+  const loaded = hasAccounts()
     ? await unlessDown(() => Promise.all([getQuote(), getAddresses()]))
     : null;
   if (!loaded) return <Notice>Ordering isn&apos;t possible right now. Please try again in a moment.</Notice>;

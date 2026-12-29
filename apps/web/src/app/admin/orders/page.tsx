@@ -5,9 +5,10 @@ import { Button } from "@/app/_components/button";
 import { inputStyle } from "@/app/_components/field";
 import { OrderTable } from "@/app/orders/_components/order-table";
 import { requireRole } from "@/lib/auth/session";
-import { hasOrders, listAllOrders } from "@/lib/orders/client";
+import { listAllOrders } from "@/lib/orders/client";
 import { STATUS } from "@/lib/orders/labels";
 import { unlessDown } from "@/lib/services/client";
+import { hasAccounts } from "@/lib/services/config";
 import { Unavailable } from "../_unavailable";
 
 export const metadata: Metadata = { title: "Manage orders" };
@@ -23,7 +24,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
     const value = params[name];
     if (typeof value === "string" && value.trim()) query.set(name, value.trim());
   }
-  const result = hasOrders() ? await unlessDown(() => listAllOrders(query.toString())) : null;
+  const result = hasAccounts() ? await unlessDown(() => listAllOrders(query.toString())) : null;
   const next = new URLSearchParams(query);
   if (result?.ok && result.data.page.nextCursor) next.set("cursor", result.data.page.nextCursor);
   return (

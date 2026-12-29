@@ -20,8 +20,7 @@ npm run migrate
 npm run dev             # http://127.0.0.1:4001/health/ready
 ```
 
-To show it in the storefront, set `AUTH0_AUDIENCE` and
-`USER_SERVICE_URL=http://127.0.0.1:4001` in `apps/web/.env.local`.
+To use it in the storefront, start the [gateway](../gateway/README.md).
 
 ## Work on it
 

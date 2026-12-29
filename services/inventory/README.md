@@ -26,8 +26,8 @@ If your local database is older than this service, first run
 Product Service running, `npm run sample` adds 25 of each product that is for sale. Or
 change the stock of a product on its admin page.
 
-To show stock in the storefront, set `INVENTORY_SERVICE_URL=http://127.0.0.1:4005` in
-`apps/web/.env.local`. The Order Service needs the same address, and the same `SERVICE_KEY`.
+To show stock in the storefront, start the [gateway](../gateway/README.md).
+The Order Service needs the address of this service, and the same `SERVICE_KEY`.
 
 ## Work on it
 

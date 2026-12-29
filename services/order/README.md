@@ -26,8 +26,7 @@ npm run dev             # http://127.0.0.1:4004/health/ready
 If your local database is older than this service, first run
 `docker compose -f infrastructure/local/compose.yaml exec postgres /docker-entrypoint-initdb.d/create-databases.sh`.
 
-To show it in the storefront, set `ORDER_SERVICE_URL=http://127.0.0.1:4004` in
-`apps/web/.env.local`, next to the addresses of the other services.
+To use it in the storefront, start the [gateway](../gateway/README.md).
 
 With `BROKER_URL` set, the service tells others what happens to orders
 ([events](../../docs/EVENTS.md)). Without it, or while RabbitMQ is away, ordering works all the same

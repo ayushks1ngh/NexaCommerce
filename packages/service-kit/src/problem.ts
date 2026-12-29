@@ -28,8 +28,11 @@ const TITLES: Record<number, string> = {
   413: "Request too large",
   415: "Unsupported media type",
   422: "Request validation failed",
+  429: "Too many requests",
   500: "Unexpected error",
+  502: "Temporarily unavailable",
   503: "Temporarily unavailable",
+  504: "Took too long",
 };
 
 export function sendProblem(req: FastifyRequest, reply: FastifyReply, p: Problem) {

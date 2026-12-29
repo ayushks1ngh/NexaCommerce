@@ -1,5 +1,5 @@
 // Starts what the end-to-end tests need: the production build, a local identity
-// provider and the services asked for, each on its test database.
+// provider, the services asked for, each on its test database, and the gateway.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -84,24 +84,13 @@ export async function launch({ services = [] } = {}) {
     throw new Error(`${url} did not start:\n${output.log}`);
   }
 
-  /** The real service `name`, on its test database. */
-  function service(name, servicePort) {
-    const at = (role) => `postgres://${name}_${role}:local-only@127.0.0.1:${process.env.POSTGRES_PORT ?? 55440}/${name}_service_test`;
-    const cwd = join(import.meta.dirname, "../../../services", name);
+  /** Something that can be stopped and started again. */
+  function startable(health, begin) {
     let child;
     return {
-      url: `http://127.0.0.1:${servicePort}`,
       async start() {
-        execFileSync(process.execPath, ["dist/db/migrate.js"], { cwd, env: { MIGRATION_DATABASE_URL: at("owner") }, stdio: "pipe" });
-        child = start(["dist/server.js"], { ...trust, DATABASE_URL: at("app"), AUTH0_DOMAIN: PROVIDER,
-          AUTH0_AUDIENCE: AUDIENCE, PORT: String(servicePort),
-          ...(["cart", "order"].includes(name) && { PRODUCT_SERVICE_URL: running.product.url }),
-          ...(name === "order" && { USER_SERVICE_URL: running.user.url, CART_SERVICE_URL: running.cart.url, INVENTORY_SERVICE_URL: running.inventory.url,
-            SETTLE_AFTER_SECONDS: "2" }),
-          ...(name === "notification" && { USER_SERVICE_URL: running.user.url }),
-          ...(["order", "notification"].includes(name) && { BROKER_URL: brokerUrl(name, broker.port) }),
-          ...(["order", "inventory"].includes(name) && { SERVICE_KEY: serviceKey }) }, cwd);
-        await ready(`${this.url}/health/ready`);
+        child = begin();
+        await ready(health);
       },
       async stop() {
         const ended = new Promise((resolve) => child.once("exit", resolve));
@@ -111,22 +100,45 @@ export async function launch({ services = [] } = {}) {
     };
   }
 
+  /** The real service `name`, on its test database. */
+  function service(name, servicePort) {
+    const at = (role) => `postgres://${name}_${role}:local-only@127.0.0.1:${process.env.POSTGRES_PORT ?? 55440}/${name}_service_test`;
+    const cwd = join(import.meta.dirname, "../../../services", name);
+    const url = `http://127.0.0.1:${servicePort}`;
+    return {
+      url,
+      ...startable(`${url}/health/ready`, () => {
+        execFileSync(process.execPath, ["dist/db/migrate.js"], { cwd, env: { MIGRATION_DATABASE_URL: at("owner") }, stdio: "pipe" });
+        return start(["dist/server.js"], { ...trust, DATABASE_URL: at("app"), AUTH0_DOMAIN: PROVIDER,
+          AUTH0_AUDIENCE: AUDIENCE, PORT: String(servicePort),
+          ...(["cart", "order"].includes(name) && { PRODUCT_SERVICE_URL: running.product.url }),
+          ...(name === "order" && { USER_SERVICE_URL: running.user.url, CART_SERVICE_URL: running.cart.url, INVENTORY_SERVICE_URL: running.inventory.url,
+            SETTLE_AFTER_SECONDS: "2" }),
+          ...(name === "notification" && { USER_SERVICE_URL: running.user.url }),
+          ...(["order", "notification"].includes(name) && { BROKER_URL: brokerUrl(name, broker.port) }),
+          ...(["order", "inventory"].includes(name) && { SERVICE_KEY: serviceKey }) }, cwd);
+      }),
+    };
+  }
+
   const running = {};
   const serviceKey = randomBytes(32).toString("hex");
   for (const name of services) {
     running[name] = service(name, await freePort());
     await running[name].start();
   }
+  const gatewayUrl = `http://127.0.0.1:${await freePort()}`;
+  const everyService = ["user", "product", "cart", "order", "inventory", "notification"];
+  const gateway = startable(`${gatewayUrl}/health/ready`, () => start(["dist/server.js"], {
+    ...trust, AUTH0_DOMAIN: PROVIDER, AUTH0_AUDIENCE: AUDIENCE, PORT: new URL(gatewayUrl).port, WEB_SERVER_ADDRESSES: "127.0.0.1",
+    // Nobody is at port 1: that service isn't running.
+    ...Object.fromEntries(everyService.map((name) => [`${name.toUpperCase()}_SERVICE_URL`, running[name]?.url ?? "http://127.0.0.1:1"])),
+  }, join(import.meta.dirname, "../../../services/gateway")));
+  if (services.length > 0) await gateway.start();
   start([...NEXT, "-p", String(port)], {
     ...trust, AUTH0_DOMAIN: PROVIDER, AUTH0_CLIENT_ID: "nexa-test", AUTH0_CLIENT_SECRET: clientSecret,
     AUTH0_SECRET: randomBytes(32).toString("hex"), APP_BASE_URL: base,
-    ...(services.length > 0 && { AUTH0_AUDIENCE: AUDIENCE }),
-    ...(running.user && { USER_SERVICE_URL: running.user.url }),
-    ...(running.cart && { CART_SERVICE_URL: running.cart.url }),
-    ...(running.inventory && { INVENTORY_SERVICE_URL: running.inventory.url }),
-    ...(running.order && { ORDER_SERVICE_URL: running.order.url }),
-    ...(running.notification && { NOTIFICATION_SERVICE_URL: running.notification.url }),
-    ...(running.product && { PRODUCT_SERVICE_URL: running.product.url }),
+    ...(services.length > 0 && { AUTH0_AUDIENCE: AUDIENCE, API_URL: gatewayUrl }),
   });
   await ready(base);
 
@@ -168,7 +180,7 @@ export async function launch({ services = [] } = {}) {
   }
 
   return {
-    audience: AUDIENCE, base, broker, browser, clientSecret, idp, output, services: running,
+    api: `${gatewayUrl}/api/v1`, audience: AUDIENCE, base, broker, browser, clientSecret, gateway, idp, output, services: running,
     /** The same build without any settings. */
     async startBare() {
       const barePort = await freePort();

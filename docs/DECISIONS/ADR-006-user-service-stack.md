@@ -50,8 +50,8 @@ Each service has its own `package.json`. What services share moved to
   looks it up.
 - Suspension covers this service only. Checkout must check it too (Phase 6);
   a cart alone does no harm (ADR-008).
-- There is no rate limit yet. The service must not be reachable from the internet
-  until the gateway (Phase 10) or its own limit exists.
+- The service has no rate limit of its own. It must not be reachable from the internet:
+  the gateway has the limit (ADR-012).
 
 ## Revisit when
 

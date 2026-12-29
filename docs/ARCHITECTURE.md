@@ -2,8 +2,8 @@
 
 - **Document status:** DECIDED baseline where backed by ADRs; otherwise PLANNED/PROPOSED
 - **System status:** frontend, sign-in, User, Product, Cart, Order, Inventory and
-  Notification Service IMPLEMENTED (Phases 1 to 7 and 9); other services and all production infrastructure NOT YET IMPLEMENTED
-- **Last reviewed:** 2026-12-29
+  Notification Service and API gateway IMPLEMENTED (Phases 1 to 7, 9 and 10); other services and all production infrastructure NOT YET IMPLEMENTED
+- **Last reviewed:** 2026-12-30
 
 ## 1. Status vocabulary
 
@@ -22,16 +22,18 @@ The architecture must support a trustworthy purchase path, explicit business/dat
 
 - `apps/web`: the Next.js storefront, with account, cart, checkout and admin pages. Sign-in through Auth0.
 - `services/user`, `services/product`, `services/cart`, `services/order` and `services/inventory`: Fastify services, each with its own
-  PostgreSQL database that nobody else can connect to. The web server calls them, and the cart
+  PostgreSQL database that nobody else can connect to. The cart
   asks the Product Service for names and prices. To place an order, the Order Service asks the
   first three as the customer, and the Inventory Service with a service key (ADR-010).
   Payments are fake.
 - `services/notification`: keeps messages for customers. It learns about orders from events,
   which the Order Service sends through RabbitMQ (ADR-011, `docs/EVENTS.md`).
+- `services/gateway`: the only public address of the API, `/api/v1` (ADR-012). The web server calls
+  the services through it; the services call each other directly.
 - `packages/service-kit`: what the services share (ADR-007).
 - GitHub Actions runs every test. `infrastructure/local` has PostgreSQL and RabbitMQ for development.
 
-There is no cache server, gateway, application container, cloud resource or
+There is no cache server, application container, cloud resource or
 telemetry stack yet.
 
 ### 3.2 Initial implementation direction — PLANNED
@@ -62,7 +64,7 @@ flowchart TB
     U[Customer/admin browser] -->|HTTPS| CDN[DNS/CDN/WAF\nPROPOSED]
     CDN --> WEB[Next.js web application]
     WEB -->|OIDC| AUTH[Auth0]
-    WEB -->|REST /api/v1| EDGE[API Gateway or BFF\nPLANNED later]
+    WEB -->|REST /api/v1| EDGE[API gateway]
     EDGE --> US[User]
     EDGE --> PS[Product]
     EDGE --> CS[Cart]
@@ -124,7 +126,7 @@ The SDK, session, logout and threat model are **DECIDED** in ADR-005; API access
 ### 4.3 API architecture
 
 - REST/JSON over HTTPS first, following `API.md`; machine-readable OpenAPI contracts are added with implementation.
-- Public version boundary is `/api/v1`. A later gateway/BFF centralizes routing and coarse controls, but services remain responsible for authorization, validation, and business rules.
+- Public version boundary is `/api/v1`. The gateway (ADR-012) centralizes routing and coarse controls, but services remain responsible for authorization, validation, and business rules.
 - Idempotency is required for checkout/payment and replay-prone writes. Optimistic concurrency protects contested admin updates.
 - Internal service APIs are authenticated, time-bounded, and not publicly routable in the target deployment.
 - GraphQL is not planned; it may be reconsidered only if client composition needs outweigh schema/authorization complexity.
@@ -322,8 +324,8 @@ Target properties: separate dev/staging/prod configuration and credentials; immu
 
 ### 11.4 API Gateway
 
-**Decision:** Deferred to Phase 10.  
-**Recommendation:** Begin with a thin Next.js BFF or lightweight reverse proxy; prefer the selected cloud’s managed gateway at deployment if its cost/limits fit.  
+**Decision:** Our own small gateway (ADR-012).  
+**Original recommendation:** Begin with a thin Next.js BFF or lightweight reverse proxy; prefer the selected cloud’s managed gateway at deployment if its cost/limits fit.  
 **Why:** Avoid operating gateway infrastructure while routes are few; centralize public routing, coarse auth, limits, and observability later without moving business logic to the gateway.  
 **Alternatives:** Kong, Traefik, Envoy, NGINX, cloud-managed gateways, direct service exposure (development only).  
 **When we should reconsider:** Client aggregation, protocol translation, policy needs, portability, or managed gateway cost/limits justify a dedicated product.
@@ -346,4 +348,4 @@ Target properties: separate dev/staging/prod configuration and credentials; immu
 
 ## 12. Architecture governance and open decisions
 
-Every implementation phase updates this document, API/data contracts, threat model notes, and ADRs when assumptions change. Decisions still open include target market/currency/tax/shipping, payment provider, gateway, service identity, cloud, deployment compute, RPO/RTO/SLOs, and retention. A proposal becomes DECIDED only through a phase review/ADR; diagrams describe direction, not deployed inventory.
+Every implementation phase updates this document, API/data contracts, threat model notes, and ADRs when assumptions change. Decisions still open include target market/currency/tax/shipping, payment provider, service identity, cloud, deployment compute, RPO/RTO/SLOs, and retention. A proposal becomes DECIDED only through a phase review/ADR; diagrams describe direction, not deployed inventory.

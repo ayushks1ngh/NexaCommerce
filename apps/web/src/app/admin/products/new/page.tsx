@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/session";
-import { canManageCatalog, listCategories } from "@/lib/products/admin";
+import { listCategories } from "@/lib/products/admin";
 import { toValues } from "@/lib/products/product-form";
 import { unlessDown } from "@/lib/services/client";
+import { hasAccounts } from "@/lib/services/config";
 import { Unavailable } from "../../_unavailable";
 import { saveProduct } from "../../actions";
 import { ProductForm } from "../_components/product-form";
@@ -13,7 +14,7 @@ export const instant = false;
 
 export default async function NewProductPage() {
   await requireRole("admin", "/admin/products/new");
-  const categories = canManageCatalog() ? await unlessDown(listCategories) : null;
+  const categories = hasAccounts() ? await unlessDown(listCategories) : null;
 
   return (
     <div className="max-w-xl">

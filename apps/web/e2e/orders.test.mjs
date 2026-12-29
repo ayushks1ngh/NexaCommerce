@@ -1,7 +1,8 @@
-// From the cart to a delivered order, with all six real services.
+// From the cart to a delivered order, with all six real services and the gateway.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
+import { until } from "../../../packages/service-kit/dist/testing.js";
 import { formBody, launch } from "./harness.mjs";
 import { people } from "./identity-provider.mjs";
 
@@ -10,7 +11,7 @@ before(async () => {
   app = await launch({ services: ["user", "product", "cart", "inventory", "order", "notification"] });
   const token = app.idp.apiToken(app.audience, "auth0|staff", { permissions: ["products:write", "products:publish"] });
   manage = async (method, path, body) => {
-    const res = await fetch(`${app.services.product.url}/v1/admin${path}`, {
+    const res = await fetch(`${app.api}/admin${path}`, {
       method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body),
     });
     assert.ok(res.ok, `${method} ${path}: ${res.status}`);
@@ -18,7 +19,7 @@ before(async () => {
   };
   const stockToken = app.idp.apiToken(app.audience, "auth0|stock", { permissions: ["inventory:write"] });
   restock = async (id, change) => {
-    const res = await fetch(`${app.services.inventory.url}/v1/admin/stock/${id}/adjustments`, {
+    const res = await fetch(`${app.api}/admin/stock/${id}/adjustments`, {
       method: "POST", headers: { authorization: `Bearer ${stockToken}`, "content-type": "application/json", "idempotency-key": randomUUID() },
       body: JSON.stringify({ change, reason: "counted" }),
     });
@@ -322,6 +323,51 @@ test("messages wait for the Notification Service, and nothing else does", async 
   await app.services.notification.start();
   const html = await eventually(c, MESSAGES, /is confirmed/);
   assert.equal(html.match(/is confirmed/g).length, 1);
+});
+
+test("the API works from outside, and shows no more than it should", async () => {
+  const p = await sell("4.00");
+  const sub = `auth0|${randomUUID()}`;
+  const token = app.idp.apiToken(app.audience, sub, {});
+  const api = async (method, path, { as = token, body, headers } = {}) => {
+    const res = await fetch(`${app.api}${path}`, {
+      method, headers: { ...(as && { authorization: `Bearer ${as}` }), ...(body && { "content-type": "application/json" }), ...headers },
+      body: body && JSON.stringify(body),
+    });
+    return { status: res.status, headers: res.headers, data: await res.json().catch(() => null) };
+  };
+  assert.equal((await api("GET", `/products/${p.slug}`, { as: null })).data.id, p.id);
+  assert.equal((await api("GET", "/orders", { as: null })).status, 401);
+  assert.equal((await api("GET", "/admin/orders")).data.code, "MISSING_PERMISSION");
+  const outside = new URL(app.api).origin;
+  for (const path of ["/internal/stock?ids=1", "/api/internal/stock?ids=1", "/v1/products"]) {
+    assert.equal((await fetch(outside + path)).status, 404, path);
+  }
+
+  // An order from start to end, and its trace through the logs.
+  await api("GET", "/users/me");
+  const saved = await api("POST", "/users/me/addresses", { body: { ...address, line2: undefined } });
+  assert.equal(saved.status, 201, JSON.stringify(saved.data));
+  assert.equal((await fetch(outside + saved.headers.get("location"), { headers: { authorization: `Bearer ${token}` } })).status, 200);
+  await api("PUT", `/carts/current/items/${p.id}`, { body: { quantity: 1 } });
+  const quote = (await api("GET", "/checkout")).data;
+  const id = randomUUID();
+  const order = { cartVersion: quote.cartVersion, total: quote.total, addressId: saved.data.id, paymentMethod: "test_approve" };
+  const placed = await api("POST", "/orders", { body: order, headers: { "idempotency-key": randomUUID(), "x-request-id": id } });
+  assert.equal(placed.status, 201, JSON.stringify(placed.data));
+  const expected = ["/api/v1/orders", "/v1/orders", "/internal/reservations/:reservationId"];
+  const routes = () => app.output.log.split("\n").filter((l) => l.includes(id) && l.includes('"request"')).map((l) => JSON.parse(l).route);
+  // A line is written just after the answer is sent.
+  await until(() => expected.every((route) => routes().includes(route)));
+});
+
+test("without the gateway the shop says so, and recovers", async () => {
+  const c = await shopper();
+  await app.gateway.stop();
+  assert.match(text(await c.read("/cart")), /can't be shown right now/);
+  assert.match(text(await c.read(`/products?q=${randomUUID()}`)), /can't be shown right now/);
+  await app.gateway.start();
+  assert.match(text(await c.read("/cart")), /\$20\.00/);
 });
 
 test("tokens and customers stay out of the logs", async () => {

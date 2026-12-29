@@ -12,7 +12,7 @@ before(async () => {
   app = await launch({ services: ["product", "cart"] });
   const token = app.idp.apiToken(app.audience, "auth0|staff", { permissions: ["products:write", "products:publish"] });
   manage = async (method, path, body) => {
-    const res = await fetch(`${app.services.product.url}/v1/admin${path}`, {
+    const res = await fetch(`${app.api}/admin${path}`, {
       method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body),
     });
     assert.ok(res.ok, `${method} ${path}: ${res.status}`);

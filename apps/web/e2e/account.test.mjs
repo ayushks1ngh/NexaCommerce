@@ -166,9 +166,9 @@ test("a suspended customer is told so, and can't change anything", async () => {
   const form = await c.read(NEW);
   assert.match(form, /Save address/);
   const staff = { headers: { authorization: `Bearer ${idp.apiToken(app.audience, "auth0|staff", { permissions: ["users:read", "users:write"] })}`, "content-type": "application/json" } };
-  const found = await fetch(`${app.services.user.url}/v1/admin/users?q=${c.who}`, staff).then((r) => r.json());
+  const found = await fetch(`${app.api}/admin/users?q=${c.who}`, staff).then((r) => r.json());
   assert.equal(found.items.length, 1);
-  const suspended = await fetch(`${app.services.user.url}/v1/admin/users/${found.items[0].id}/status`, {
+  const suspended = await fetch(`${app.api}/admin/users/${found.items[0].id}/status`, {
     ...staff, method: "PATCH", body: JSON.stringify({ status: "suspended", reason: "test" }),
   });
   assert.equal(suspended.status, 200);

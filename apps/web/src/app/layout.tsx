@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { hasAccounts } from "@/lib/services/config";
 import { NavLink } from "./_components/nav-link";
 import { Container } from "./_components/container";
 import { UserMenu } from "./_components/user-menu";
 import { isAuthConfigured } from "@/lib/auth/config";
-import { hasCart } from "@/lib/cart/client";
 import { getUser } from "@/lib/auth/session";
 import "./globals.css";
 
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 // the rest of the shell stays static.
 async function SessionMenu() {
   const user = await getUser();
-  return <UserMenu user={user} canSignIn={isAuthConfigured()} hasCart={hasCart()} />;
+  return <UserMenu user={user} canSignIn={isAuthConfigured()} hasCart={hasAccounts()} />;
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

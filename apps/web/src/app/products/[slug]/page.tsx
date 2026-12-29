@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { MessagePage } from "@/app/_components/message-page";
 import { formatMoney } from "@/lib/format";
-import { getProduct, hasCatalog } from "@/lib/products/catalog";
+import { getProduct } from "@/lib/products/catalog";
 import { unlessDown } from "@/lib/services/client";
+import { hasApi } from "@/lib/services/config";
 import { Buy } from "../_components/add-to-cart";
 import { ProductImage } from "../_components/product-image";
 
@@ -19,7 +20,7 @@ async function load({ params }: Props) {
   const { slug } = await params;
   // Also the form the service accepts, so nothing else needs to be asked.
   if (!/^[a-z0-9-]{1,100}$/.test(slug)) return null;
-  const answer = hasCatalog() && (await unlessDown(async () => ({ product: await getProduct(slug) })));
+  const answer = hasApi() && (await unlessDown(async () => ({ product: await getProduct(slug) })));
   return answer ? answer.product : "down";
 }
 

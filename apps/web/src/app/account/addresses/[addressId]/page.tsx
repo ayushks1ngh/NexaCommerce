@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ActionButton } from "@/app/_components/action-button";
 import { requireUser } from "@/lib/auth/session";
+import { hasAccounts } from "@/lib/services/config";
 import { toValues } from "@/lib/users/address-form";
-import { getAddress, hasUserService } from "@/lib/users/client";
+import { getAddress } from "@/lib/users/client";
 import { COUNTRIES } from "@/lib/users/countries";
 import { AddressForm } from "../../_components/address-form";
 import { removeAddress, saveAddress } from "../../actions";
@@ -20,7 +21,7 @@ export default async function EditAddressPage({
 }) {
   const { addressId } = await params;
   await requireUser("/account");
-  if (!hasUserService() || !UUID.test(addressId)) notFound();
+  if (!hasAccounts() || !UUID.test(addressId)) notFound();
   const address = await getAddress(addressId);
   if (!address.ok) {
     if (address.code === "ACCOUNT_SUSPENDED") redirect("/account");

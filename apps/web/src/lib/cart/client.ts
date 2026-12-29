@@ -1,6 +1,5 @@
 import "server-only";
 import { callAsUser, type Method } from "@/lib/services/client";
-import { servicesConfig } from "@/lib/services/config";
 import type { Money } from "@/lib/products/types";
 
 // The Cart Service, as the signed-in person. Its contract is
@@ -26,12 +25,10 @@ export type Cart = {
   current: boolean;
 };
 
-export const hasCart = () => servicesConfig().carts !== null;
-
 type Options = { body?: object; version?: number; inAction?: boolean };
 
 const cart = (method: Method, path = "", { version, ...options }: Options = {}) =>
-  callAsUser<Cart>(method, `${servicesConfig().carts}/v1/carts/current${path}`, {
+  callAsUser<Cart>(method, `/carts/current${path}`, {
     ...options,
     headers: version === undefined ? {} : { "if-match": `"${version}"` },
   });
