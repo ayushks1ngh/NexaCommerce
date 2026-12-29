@@ -29,8 +29,7 @@ docker compose -f infrastructure/local/compose.yaml up -d --wait
 docker compose -f infrastructure/local/compose.yaml exec postgres /docker-entrypoint-initdb.d/create-databases.sh
 ```
 
-To show the catalog in the storefront, set `PRODUCT_SERVICE_URL=http://127.0.0.1:4002`
-in `apps/web/.env.local`.
+To show the catalog in the storefront, start the [gateway](../gateway/README.md).
 
 ## Work on it
 

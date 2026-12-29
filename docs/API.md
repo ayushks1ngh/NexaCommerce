@@ -1,9 +1,9 @@
 # NexaCommerce API Contract Baseline
 
 - **Document status:** ACTIVE baseline
-- **Implementation status:** User, Product, Cart, Order and Inventory Service IMPLEMENTED (contracts: `services/*/openapi.json`); the rest NOT YET IMPLEMENTED
+- **Implementation status:** User, Product, Cart, Order, Inventory and Notification Service IMPLEMENTED (public contract: `services/gateway/openapi.json`); the rest NOT YET IMPLEMENTED
 - **Scope:** Contract conventions and restrained endpoint outline; not a complete OpenAPI specification
-- **Last reviewed:** 2026-12-25
+- **Last reviewed:** 2026-12-30
 
 ## 1. Principles
 
@@ -16,13 +16,13 @@
 7. Evolve compatibly; document and test contracts before consumers depend on them.
 8. Do not expose internal service endpoints directly to public clients in the target architecture.
 
-Initial development may call one service directly while learning. A gateway/BFF is introduced only when multiple public APIs create a concrete routing/security/aggregation need.
+Clients use the gateway (ADR-012). It publishes what the services have under `/v1/` as `/api/v1/`, and nothing else.
 
 ## 2. Conventions
 
 ### 2.1 URLs
 
-- External base: `/api/v1` once a gateway/BFF exists; service-local development may use `/v1`.
+- Public base: `/api/v1`, at the gateway. The services themselves use `/v1`, as in the tables below.
 - Lowercase plural nouns: `/products`, `/orders/{orderId}`.
 - Use opaque stable IDs, not mutable names, in paths.
 - Nest only when ownership/context is clear: `/users/me/addresses`.
@@ -72,6 +72,20 @@ Use `application/problem+json` aligned with RFC 9457:
 
 `code` is stable for consumers; `detail` and field messages are human-readable and safe. `traceId` supports diagnostics but reveals no topology. `type` is `about:blank`, which RFC 9457 defines for problems without a documentation page.
 
+### 2.6 Limits and timeouts
+
+At the gateway, for every route:
+
+| | Limit | Answer |
+|---|---|---|
+| Requests | 600 a minute per address, and per signed-in person | `429 TOO_MANY_REQUESTS`, with `Retry-After` |
+| Content | 16 KB, JSON only | `413`, `415` |
+| Time | 2.5 seconds; `POST /orders` 9 seconds | `504 SERVICE_TIMEOUT` |
+| Service away | | `502 SERVICE_UNAVAILABLE` |
+
+After `502` or `504`, a change may have been made or not. Repeat it with the same
+`Idempotency-Key`, or look first.
+
 ## 3. Validation and concurrency
 
 - Reject unknown or immutable fields where accepting them could hide client errors or mass-assignment risks.
@@ -87,7 +101,7 @@ Use `application/problem+json` aligned with RFC 9457:
 - Prefer `/users/me` and derive the subject from the token. For resources such as orders, enforce ownership server-side.
 - Admin endpoints require explicit permissions such as `products:write`, not merely a hidden admin page.
 - Service-to-service credentials and authorization are separate from customer tokens; the mechanism is a later security decision.
-- Tokens and personal/payment data must not be logged. Rate limits apply by route and principal at an eventual gateway, with defense in depth for sensitive services.
+- Tokens and personal/payment data must not be logged. The gateway limits requests per address and per person: 429 with `Retry-After`.
 
 ## 5. Collections
 

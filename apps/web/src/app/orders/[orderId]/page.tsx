@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { requireUser } from "@/lib/auth/session";
-import { getOrder, hasOrders } from "@/lib/orders/client";
+import { getOrder } from "@/lib/orders/client";
 import type { Order, OrderStatus } from "@/lib/orders/types";
 import { unlessDown } from "@/lib/services/client";
+import { hasAccounts } from "@/lib/services/config";
 import { OrderDetail } from "../_components/order-detail";
 
 export const metadata: Metadata = { title: "Order" };
@@ -16,7 +17,7 @@ const link = "underline underline-offset-4";
 export default async function OrderPage({ params }: PageProps<"/orders/[orderId]">) {
   const { orderId } = await params;
   await requireUser(`/orders/${encodeURIComponent(orderId)}`);
-  const result = hasOrders() ? await unlessDown(() => getOrder(orderId)) : null;
+  const result = hasAccounts() ? await unlessDown(() => getOrder(orderId)) : null;
   // Also for somebody else's order: that it exists is none of their business.
   if (result && !result.ok) notFound();
   return (

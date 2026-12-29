@@ -1,6 +1,6 @@
 import { Auth0Client } from "@auth0/nextjs-auth0/server";
 import { NextResponse } from "next/server";
-import { servicesConfig } from "@/lib/services/config";
+import { apiConfig } from "@/lib/services/config";
 import { isAuthConfigured } from "./config";
 import { pickClaims } from "./user";
 
@@ -9,11 +9,11 @@ import { pickClaims } from "./user";
 // an encrypted, HttpOnly, SameSite=Lax cookie. See ADR-005.
 
 const HOUR = 60 * 60;
-const { audience } = servicesConfig();
+const { audience } = apiConfig();
 
 export const auth0 = isAuthConfigured()
   ? new Auth0Client({
-      // With an audience, Auth0 also issues an access token for our services.
+      // With an audience, Auth0 also issues an access token for our API.
       // It is short-lived; offline_access adds the token that renews it.
       authorizationParameters: audience
         ? { scope: "openid profile email offline_access", audience }

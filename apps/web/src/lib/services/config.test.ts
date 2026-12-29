@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { servicesConfig } from "./config";
+import { apiConfig } from "./config";
 
 const auth = {
   AUTH0_DOMAIN: "tenant.auth0.com",
@@ -8,22 +8,23 @@ const auth = {
   AUTH0_SECRET: "a".repeat(64),
   APP_BASE_URL: "http://localhost:3000",
 };
-const users = { USER_SERVICE_URL: "http://127.0.0.1:4001/" };
-const products = { PRODUCT_SERVICE_URL: "http://127.0.0.1:4002" };
+const api = { API_URL: "http://127.0.0.1:4000/" };
 const audience = { AUTH0_AUDIENCE: "https://api.nexacommerce.example" };
 
-it("needs nothing, or only the catalog, for a shop without sign-in", () => {
-  expect(servicesConfig({})).toEqual({ audience: null, users: null, products: null, carts: null, orders: null, stock: null, notifications: null });
-  expect(servicesConfig(products).products).toBe("http://127.0.0.1:4002");
-  expect(servicesConfig({ ...auth, ...users, ...audience }).users).toBe("http://127.0.0.1:4001");
+it("needs nothing, or only the API, for a shop without sign-in", () => {
+  expect(apiConfig({})).toEqual({ url: null, audience: null });
+  expect(apiConfig(api)).toEqual({ url: "http://127.0.0.1:4000/api/v1", audience: null });
+  expect(apiConfig({ ...api, ...auth })).toEqual({ url: "http://127.0.0.1:4000/api/v1", audience: null });
+  expect(apiConfig({ ...api, ...auth, ...audience }).audience).toBe(audience.AUTH0_AUDIENCE);
 });
 
 it("refuses half a configuration, naming what is missing", () => {
-  expect(() => servicesConfig({ ...auth, ...users })).toThrow(/^USER_SERVICE_URL.*AUTH0_AUDIENCE is missing/);
-  expect(() => servicesConfig({ ...auth, CART_SERVICE_URL: "http://127.0.0.1:4003" })).toThrow(/^CART_SERVICE_URL/);
-  expect(() => servicesConfig({ ...auth, ...audience, ...users, ...products, ORDER_SERVICE_URL: "http://127.0.0.1:4004" })).toThrow(/^ORDER_SERVICE_URL needs/);
-  expect(() => servicesConfig({ ...auth, NOTIFICATION_SERVICE_URL: "http://127.0.0.1:4006" })).toThrow(/^NOTIFICATION_SERVICE_URL.*AUTH0_AUDIENCE/);
-  expect(() => servicesConfig({ ...auth, ...audience, ...users, NOTIFICATION_SERVICE_URL: "http://127.0.0.1:4006" })).toThrow(/needs ORDER_SERVICE_URL/);
-  expect(() => servicesConfig({ ...auth, ...audience })).toThrow(/PRODUCT_SERVICE_URL/);
-  expect(() => servicesConfig({ ...audience, ...products })).toThrow(/sign-in/);
+  expect(() => apiConfig({ ...auth, ...audience })).toThrow(/API_URL/);
+  expect(() => apiConfig({ ...audience, ...api })).toThrow(/sign-in/);
+});
+
+it("points out settings from before there was a gateway", () => {
+  // Ignored silently, the shop would just be empty.
+  expect(() => apiConfig({ PRODUCT_SERVICE_URL: "http://127.0.0.1:4002" })).toThrow(/PRODUCT_SERVICE_URL.*API_URL/);
+  expect(apiConfig({ PRODUCT_SERVICE_URL: "" }).url).toBeNull();
 });

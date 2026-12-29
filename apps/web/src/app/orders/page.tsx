@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
-import { hasOrders, listOrders } from "@/lib/orders/client";
+import { listOrders } from "@/lib/orders/client";
 import { unlessDown } from "@/lib/services/client";
+import { hasAccounts } from "@/lib/services/config";
 import { OrderTable } from "./_components/order-table";
 
 export const metadata: Metadata = { title: "Your orders" };
@@ -14,7 +15,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
   await requireUser("/orders");
   const { cursor } = await searchParams;
   const query = new URLSearchParams(typeof cursor === "string" ? { cursor } : {});
-  const result = hasOrders() ? await unlessDown(() => listOrders(query.toString())) : null;
+  const result = hasAccounts() ? await unlessDown(() => listOrders(query.toString())) : null;
   return (
     <div className="max-w-3xl">
       <h1 className="text-3xl font-semibold tracking-tight">Your orders</h1>

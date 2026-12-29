@@ -3,9 +3,10 @@ import Link from "next/link";
 import { ActionButton } from "@/app/_components/action-button";
 import { requireUser } from "@/lib/auth/session";
 import { formatTime } from "@/lib/format";
-import { hasNotifications, listNotifications } from "@/lib/notifications/client";
+import { listNotifications } from "@/lib/notifications/client";
 import type { Kind } from "@/lib/notifications/types";
 import { unlessDown } from "@/lib/services/client";
+import { hasAccounts } from "@/lib/services/config";
 import { markAsRead } from "./actions";
 
 export const metadata: Metadata = { title: "Messages" };
@@ -24,7 +25,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/account
   await requireUser("/account/messages");
   const { cursor } = await searchParams;
   const query = new URLSearchParams(typeof cursor === "string" ? { cursor } : {});
-  const result = hasNotifications() ? await unlessDown(() => listNotifications(query.toString())) : null;
+  const result = hasAccounts() ? await unlessDown(() => listNotifications(query.toString())) : null;
   return (
     <div className="max-w-2xl">
       <h1 className="text-3xl font-semibold tracking-tight">Messages</h1>

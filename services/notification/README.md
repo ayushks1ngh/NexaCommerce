@@ -25,8 +25,8 @@ npm run dev             # http://127.0.0.1:4006/health/ready
 If your local database is older than this service, first run
 `docker compose -f infrastructure/local/compose.yaml exec postgres /docker-entrypoint-initdb.d/create-databases.sh`.
 
-The [Order Service](../order/README.md) sends events when its `BROKER_URL` is set. To show messages in the
-storefront, set `NOTIFICATION_SERVICE_URL=http://127.0.0.1:4006` in `apps/web/.env.local`.
+The [Order Service](../order/README.md) sends events when its `BROKER_URL` is set. To show messages in
+the storefront, start the [gateway](../gateway/README.md).
 
 ## Work on it
 

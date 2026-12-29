@@ -24,8 +24,7 @@ npm run dev             # http://127.0.0.1:4003/health/ready
 If your local database is older than this service, first run
 `docker compose -f infrastructure/local/compose.yaml exec postgres /docker-entrypoint-initdb.d/create-databases.sh`.
 
-To show it in the storefront, set `AUTH0_AUDIENCE` and
-`CART_SERVICE_URL=http://127.0.0.1:4003` in `apps/web/.env.local`.
+To use it in the storefront, start the [gateway](../gateway/README.md).
 
 ## Work on it
 

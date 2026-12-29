@@ -1,6 +1,5 @@
 import "server-only";
 import { call, callAsUser } from "@/lib/services/client";
-import { servicesConfig } from "@/lib/services/config";
 
 // The Inventory Service. Its contract is services/inventory/openapi.json.
 
@@ -26,23 +25,18 @@ export type Stock = Level & {
 };
 export type Adjustment = { change: number; reason: string; note?: string };
 
-const url = (path: string) => `${servicesConfig().stock}/v1${path}`;
 const one = (id: string) => `/admin/stock/${encodeURIComponent(id)}`;
-
-export const hasStock = () => servicesConfig().stock !== null;
-/** Staff act as themselves, so this needs access tokens as well as the service. */
-export const canManageStock = () => hasStock() && servicesConfig().audience !== null;
 
 /** Never from a cache: it can change with every order. */
 export const getAvailability = (ids: string[]) =>
-  call<{ items: Availability[] }>("GET", url(`/stock?ids=${ids.join(",")}`));
+  call<{ items: Availability[] }>("GET", `/stock?ids=${ids.join(",")}`);
 
 export const getLevels = (ids: string[]) =>
-  callAsUser<{ items: Level[] }>("GET", url(`/admin/stock?ids=${ids.join(",")}`));
-export const getStock = (id: string) => callAsUser<Stock>("GET", url(one(id)));
+  callAsUser<{ items: Level[] }>("GET", `/admin/stock?ids=${ids.join(",")}`);
+export const getStock = (id: string) => callAsUser<Stock>("GET", one(id));
 /** `key` makes repeating it safe: the same key never counts twice. */
 export const adjustStock = (id: string, adjustment: Adjustment, key: string) =>
-  callAsUser<Stock>("POST", url(`${one(id)}/adjustments`), {
+  callAsUser<Stock>("POST", `${one(id)}/adjustments`, {
     body: adjustment,
     headers: { "idempotency-key": key },
   });

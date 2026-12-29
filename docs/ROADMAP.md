@@ -1,9 +1,9 @@
 # NexaCommerce Implementation Roadmap
 
-- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service), 5 (Cart Service), 6 (Order Service), 7 (Inventory Service) and 9 (events) are code complete, awaiting a check with a real tenant
-- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 7 and 9 are CODE COMPLETE; Phase 8 is a UI preview;
+- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service), 5 (Cart Service), 6 (Order Service), 7 (Inventory Service), 9 (events) and 10 (API gateway) are code complete, awaiting a check with a real tenant
+- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 7, 9 and 10 are CODE COMPLETE; Phase 8 is a UI preview;
   all remaining application and infrastructure phases are NOT YET IMPLEMENTED
-- **Last reviewed:** 2026-12-29
+- **Last reviewed:** 2026-12-30
 
 ## 1. How to use this roadmap
 
@@ -152,7 +152,11 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** No dual-write data loss in tested boundaries; consumers are idempotent; schemas/versioning/PII are documented; DLQ is observable/actionable; checkout correctness does not rely on best-effort messaging.
 - **Git checkpoint:** `feat(events): add reliable domain event delivery`
 
-## Phase 10 — API Gateway
+## Phase 10 — API Gateway (CODE COMPLETE)
+
+> A small gateway of our own on the services' stack (ADR-012). Its routes come from the services'
+> contracts. The web app calls only the gateway. TLS comes with the deployment (Phase 14).
+> A check with a real Auth0 tenant is open, as for Phases 2 to 7 and 9.
 
 - **Objective:** Establish a single public API boundary when multiple APIs justify it.
 - **Concepts learned:** Edge routing, BFF/API gateway tradeoffs, coarse auth, rate limits, CORS, aggregation, correlation, avoiding gateway business logic.

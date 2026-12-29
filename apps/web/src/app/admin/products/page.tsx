@@ -5,9 +5,10 @@ import { Button } from "@/app/_components/button";
 import { inputStyle } from "@/app/_components/field";
 import { requireRole } from "@/lib/auth/session";
 import { formatMoney } from "@/lib/format";
-import { canManageCatalog, listProducts } from "@/lib/products/admin";
+import { listProducts } from "@/lib/products/admin";
 import { unlessDown } from "@/lib/services/client";
-import { canManageStock, getLevels } from "@/lib/stock/client";
+import { hasAccounts } from "@/lib/services/config";
+import { getLevels } from "@/lib/stock/client";
 import { Unavailable } from "../_unavailable";
 
 export const metadata: Metadata = { title: "Manage products" };
@@ -23,10 +24,10 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
     const value = params[name];
     if (typeof value === "string" && value.trim()) query.set(name, value.trim());
   }
-  const result = canManageCatalog() ? await unlessDown(() => listProducts(query.toString())) : null;
+  const result = hasAccounts() ? await unlessDown(() => listProducts(query.toString())) : null;
   // A courtesy: without it, the list still works.
   const ids = result?.ok ? result.data.items.map((p) => p.id) : [];
-  const levels = ids.length > 0 && canManageStock() ? await unlessDown(() => getLevels(ids)) : null;
+  const levels = ids.length > 0 && hasAccounts() ? await unlessDown(() => getLevels(ids)) : null;
   const available = levels?.ok ? new Map(levels.data.items.map((l) => [l.productId, l.available])) : null;
   const next = new URLSearchParams(query);
   if (result?.ok && result.data.page.nextCursor) next.set("cursor", result.data.page.nextCursor);

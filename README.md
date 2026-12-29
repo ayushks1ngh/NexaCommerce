@@ -24,7 +24,9 @@ is production-ready.
 - **Phase 8 — Payments:** the checkout shows Razorpay as a PREVIEW; nothing is connected.
 - **Phase 9 — Events:** CODE COMPLETE (customers get messages about their orders, through an
   outbox and RabbitMQ); waits for the same Auth0 check.
-- Everything beyond Phase 9 is PLANNED / NOT YET IMPLEMENTED.
+- **Phase 10 — API gateway:** CODE COMPLETE (one public address for the API, with limits; the
+  services behind it stay private); waits for the same Auth0 check.
+- Everything beyond Phase 10 is PLANNED / NOT YET IMPLEMENTED.
 
 See `docs/ROADMAP.md` for the full phase plan and `docs/LEARNING/` for per-phase
 learning records.
@@ -46,13 +48,14 @@ learning records.
   orders.
 - `services/notification/` — the Notification Service: messages about orders, in the account
   area. It sends no email.
+- `services/gateway/` — the API gateway: the one public address in front of all services.
 - `packages/service-kit/` — what the services share: token check, error format, settings,
   database connection, events and test tools.
 - `infrastructure/local/` — PostgreSQL and RabbitMQ for development and tests.
 - `docs/` — product, architecture, API, data, roadmap, learning, and decision records.
 
-To see the shop, start the Product Service (`services/product/README.md`), then the web app
-(`apps/web/README.md`). An Auth0 account is needed only for sign-in and admin pages.
+To see the shop, start the Product Service (`services/product/README.md`), the gateway
+(`services/gateway/README.md`) and the web app (`apps/web/README.md`). An Auth0 account is needed only for sign-in and admin pages.
 
 ## Target architecture (planned, phased)
 
@@ -66,6 +69,7 @@ need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
 - PostgreSQL per-service datastores (Phase 3 — in place)
 - Redis only when a measured need exists
 - Event-driven communication (Phase 9 — in place, `docs/EVENTS.md`)
+- API gateway (Phase 10 — in place)
 - Docker, CI/CD, and cloud deployment (later phases)
 
 ## Repository layout
@@ -78,6 +82,7 @@ services/cart/      Cart Service (Phase 5)
 services/order/     Order Service (Phase 6)
 services/inventory/ Inventory Service (Phase 7)
 services/notification/ Notification Service (Phase 9)
+services/gateway/   API gateway (Phase 10)
 packages/           code the services share
 infrastructure/     local PostgreSQL and RabbitMQ; infra-as-code later
 docs/               product, architecture, API, data, roadmap, learning, ADRs

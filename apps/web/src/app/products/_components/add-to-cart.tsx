@@ -2,9 +2,9 @@ import { connection } from "next/server";
 import { addToCart } from "@/app/cart/actions";
 import { isAuthConfigured } from "@/lib/auth/config";
 import { getUser } from "@/lib/auth/session";
-import { hasCart } from "@/lib/cart/client";
 import { unlessDown } from "@/lib/services/client";
-import { getAvailability, hasStock } from "@/lib/stock/client";
+import { hasAccounts, hasApi } from "@/lib/services/config";
+import { getAvailability } from "@/lib/stock/client";
 import { AddToCartForm } from "./add-to-cart-form";
 
 const MANY = { availability: "in_stock", left: null } as const;
@@ -12,7 +12,7 @@ const MANY = { availability: "in_stock", left: null } as const;
 /** Whether it is there, and the way to buy it. Only Inventory can say "sold out", an outage can't. */
 export async function Buy({ productId, path }: { productId: string; path: string }) {
   await connection(); // stock is asked for on every visit
-  const result = hasStock() ? await unlessDown(() => getAvailability([productId])) : null;
+  const result = hasApi() ? await unlessDown(() => getAvailability([productId])) : null;
   const stock = result?.ok ? result.data.items[0] : null;
   const { availability, left } = stock ?? MANY;
   return (
@@ -30,7 +30,7 @@ export async function Buy({ productId, path }: { productId: string; path: string
 /** The form, or for visitors the way to sign in and back. Nothing without a cart service. */
 async function AddToCart({ productId, path }: { productId: string; path: string }) {
   const user = await getUser();
-  if (!hasCart() || !isAuthConfigured()) return null;
+  if (!hasAccounts() || !isAuthConfigured()) return null;
   if (!user) {
     return (
       <p className="mt-6">

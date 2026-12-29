@@ -77,7 +77,7 @@ Roles are read at sign-in. After changing one, sign out and in again.
 ## 5. API for the services
 
 Skip this to run the storefront without saved profiles, addresses, cart, orders and admin pages.
-The public catalog needs only `PRODUCT_SERVICE_URL`.
+The public catalog needs only `API_URL`.
 
 1. **Applications → APIs → Create API**. Identifier:
    `https://api.nexacommerce.example`. It is a name, not an address, and can't be
@@ -95,17 +95,13 @@ The public catalog needs only `PRODUCT_SERVICE_URL`.
 5. Start the services ([users](../services/user/README.md),
    [products](../services/product/README.md), [cart](../services/cart/README.md),
    [orders](../services/order/README.md), [stock](../services/inventory/README.md),
-   [messages](../services/notification/README.md)) and add to
+   [messages](../services/notification/README.md)) and the
+   [gateway](../services/gateway/README.md), and add to
    `apps/web/.env.local`:
 
    ```bash
    AUTH0_AUDIENCE=https://api.nexacommerce.example
-   USER_SERVICE_URL=http://127.0.0.1:4001
-   PRODUCT_SERVICE_URL=http://127.0.0.1:4002
-   CART_SERVICE_URL=http://127.0.0.1:4003
-   ORDER_SERVICE_URL=http://127.0.0.1:4004
-   INVENTORY_SERVICE_URL=http://127.0.0.1:4005
-   NOTIFICATION_SERVICE_URL=http://127.0.0.1:4006
+   API_URL=http://127.0.0.1:4000
    ```
 
 Then sign out and in again. **Account** shows a profile and addresses: save a name,
@@ -129,6 +125,6 @@ stock, and open it in the shop.
 | "Callback URL mismatch" at Auth0 | The callback URL isn't listed exactly, including the port |
 | "We couldn't sign you in" | The server log has the error code. Often a wrong client secret or a login left open too long |
 | The account page asks to sign in again and again | **Allow Offline Access** or the **Refresh Token** grant is off |
-| "Your saved details can't be shown right now" | The User Service isn't running, or its `AUTH0_AUDIENCE` differs. Its log has the reason |
+| "Your saved details can't be shown right now" | The User Service or the gateway isn't running, or an `AUTH0_AUDIENCE` differs. Their logs have the reason |
 | "…not the permission to manage the catalog" | The `admin` role has no `products:write`, or they haven't signed in again since |
 | An admin gets the 403 page | The Action isn't deployed or isn't in the flow, or they haven't signed in again |

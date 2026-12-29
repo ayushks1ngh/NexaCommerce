@@ -6,11 +6,11 @@ admin area for the catalog. Products come from the Product Service (`services/pr
 saved profiles and addresses from the User Service (`services/user`), the cart from the
 Cart Service (`services/cart`), orders from the Order Service (`services/order`),
 stock from the Inventory Service (`services/inventory`), messages about orders from the
-Notification Service (`services/notification`). Each is optional:
-pages that need a missing one say so.
+Notification Service (`services/notification`). It reaches them all
+through the gateway (`services/gateway`). Pages that need something that isn't running say so.
 
 See `../../docs/ROADMAP.md` for phase sequencing and `../../docs/LEARNING/PHASE-1.md`
-to `PHASE-9.md` for the learning records.
+to `PHASE-10.md` for the learning records.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ npm install
 ```
 
 That is enough to run the storefront without sign-in. To see products, start
-`../../services/product` and copy `.env.example` to `.env.local`. To turn sign-in on, follow
+`../../services/product` and `../../services/gateway`, and copy `.env.example` to `.env.local`. To turn sign-in on, follow
 `../../docs/AUTH0_SETUP.md`.
 
 ## Scripts
@@ -89,7 +89,7 @@ src/
     cart/                           # Cart Service client (server only), quantity rules
     orders/                         # Order Service client (server only), names of statuses
     stock/                          # Inventory Service client (server only), reasons
-    services/                       # service addresses, and how they are called
+    services/                       # where the API is, and how it is called
     users/                          # User Service client (server only), address form
     format.ts                       # money formatter
     products/

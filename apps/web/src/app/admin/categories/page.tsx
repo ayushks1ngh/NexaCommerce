@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { ActionButton } from "@/app/_components/action-button";
 import { Card } from "@/app/_components/card";
 import { requireRole } from "@/lib/auth/session";
-import { canManageCatalog, listCategories } from "@/lib/products/admin";
+import { listCategories } from "@/lib/products/admin";
 import { unlessDown } from "@/lib/services/client";
+import { hasAccounts } from "@/lib/services/config";
 import { Unavailable } from "../_unavailable";
 import { removeCategory, saveCategory } from "../actions";
 import { CategoryForm } from "./category-form";
@@ -13,7 +14,7 @@ export const instant = false;
 
 export default async function CategoriesPage() {
   await requireRole("admin", "/admin/categories");
-  const result = canManageCatalog() ? await unlessDown(listCategories) : null;
+  const result = hasAccounts() ? await unlessDown(listCategories) : null;
 
   return (
     <div className="max-w-3xl">

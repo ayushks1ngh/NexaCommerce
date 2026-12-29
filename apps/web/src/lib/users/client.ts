@@ -1,16 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { callAsUser, type Method } from "@/lib/services/client";
-import { servicesConfig } from "@/lib/services/config";
 import type { Address, AddressInput, Profile } from "./types";
 
 // The User Service, as the signed-in person. Its contract is
 // services/user/openapi.json.
 
-export const hasUserService = () => servicesConfig().users !== null;
-
 const call = <T>(method: Method, path: string, body?: object) =>
-  callAsUser<T>(method, `${servicesConfig().users}/v1/users/me${path}`, { body });
+  callAsUser<T>(method, `/users/me${path}`, { body });
 
 const one = (id: string) => `/addresses/${encodeURIComponent(id)}`;
 

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getCategories, hasCatalog, searchProducts } from "@/lib/products/catalog";
+import { getCategories, searchProducts } from "@/lib/products/catalog";
 import { pageHref, readSearch, toQuery, type SearchParams } from "@/lib/products/search";
 import { unlessDown } from "@/lib/services/client";
+import { hasApi } from "@/lib/services/config";
 import { ProductCard } from "./_components/product-card";
 import { SearchForm } from "./_components/search-form";
 
@@ -29,7 +30,7 @@ const link = "text-sm underline underline-offset-4";
 
 async function Catalog({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const search = readSearch(await searchParams);
-  const loaded = hasCatalog()
+  const loaded = hasApi()
     ? await unlessDown(() => Promise.all([getCategories(), searchProducts(toQuery(search))]))
     : null;
   if (!loaded) {

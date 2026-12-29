@@ -2,14 +2,15 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { formatTime } from "@/lib/format";
 import { unlessDown } from "@/lib/services/client";
-import { canManageStock, getStock, type Stock } from "@/lib/stock/client";
+import { hasAccounts } from "@/lib/services/config";
+import { getStock, type Stock } from "@/lib/stock/client";
 import { reasonName } from "@/lib/stock/reasons";
 import { Unavailable } from "../../_unavailable";
 import { changeStock } from "../stock-actions";
 import { StockForm } from "./stock-form";
 
 export async function StockSection({ productId }: { productId: string }) {
-  const result = canManageStock() ? await unlessDown(() => getStock(productId)) : null;
+  const result = hasAccounts() ? await unlessDown(() => getStock(productId)) : null;
   return (
     <section aria-labelledby="stock-heading" className="mt-12 border-t border-border pt-8">
       <h2 id="stock-heading" className="text-xl font-semibold">
