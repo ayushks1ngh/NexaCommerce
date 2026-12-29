@@ -161,7 +161,10 @@ it("finishes what it is doing before it stops", async () => {
   const e = event();
   await publisher(await from("order")).publish([e]);
   await until(() => finish !== undefined);
-  const stopped = receiver.stop();
+  let over = false;
+  const stopped = receiver.stop().then(() => (over = true));
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(over).toBe(false);
   finish!();
   await stopped;
   expect(done).toEqual([e.id]);

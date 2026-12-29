@@ -1,9 +1,9 @@
 # NexaCommerce High-Level Architecture
 
 - **Document status:** DECIDED baseline where backed by ADRs; otherwise PLANNED/PROPOSED
-- **System status:** frontend, sign-in, User, Product, Cart, Order and
-  Inventory Service IMPLEMENTED (Phases 1 to 7); other services and all production infrastructure NOT YET IMPLEMENTED
-- **Last reviewed:** 2026-12-25
+- **System status:** frontend, sign-in, User, Product, Cart, Order, Inventory and
+  Notification Service IMPLEMENTED (Phases 1 to 7 and 9); other services and all production infrastructure NOT YET IMPLEMENTED
+- **Last reviewed:** 2026-12-29
 
 ## 1. Status vocabulary
 
@@ -26,10 +26,12 @@ The architecture must support a trustworthy purchase path, explicit business/dat
   asks the Product Service for names and prices. To place an order, the Order Service asks the
   first three as the customer, and the Inventory Service with a service key (ADR-010).
   Payments are fake.
+- `services/notification`: keeps messages for customers. It learns about orders from events,
+  which the Order Service sends through RabbitMQ (ADR-011, `docs/EVENTS.md`).
 - `packages/service-kit`: what the services share (ADR-007).
-- GitHub Actions runs every test. `infrastructure/local` has PostgreSQL for development.
+- GitHub Actions runs every test. `infrastructure/local` has PostgreSQL and RabbitMQ for development.
 
-There is no cache server, broker, gateway, application container, cloud resource or
+There is no cache server, gateway, application container, cloud resource or
 telemetry stack yet.
 
 ### 3.2 Initial implementation direction — PLANNED
@@ -211,7 +213,7 @@ A local transaction protects each service state. Compensation/reconciliation han
 
 ### 5.3 Asynchronous/event-driven communication
 
-Introduce a broker in Phase 9 for facts that do not need to block the originating request (notifications, projections, analytics) and for resilient workflow propagation where benefits exceed eventual-consistency cost. Do not use events to obscure required immediate validation.
+The broker exists since Phase 9 (ADR-011), so far for events about orders and the messages made from them. The diagram shows the target. Use it for facts that do not need to block the originating request (notifications, projections, analytics) and for resilient workflow propagation where benefits exceed eventual-consistency cost. Do not use events to obscure required immediate validation.
 
 ```mermaid
 flowchart LR
@@ -312,8 +314,8 @@ Target properties: separate dev/staging/prod configuration and credentials; immu
 
 ### 11.3 Message broker
 
-**Decision:** Deferred to Phase 9.  
-**Recommendation:** Default to RabbitMQ for learning queues, routing, acknowledgements, retries, and moderate commerce workloads; validate against a managed cloud option.  
+**Decision:** RabbitMQ (ADR-011).  
+**Original recommendation:** Default to RabbitMQ for learning queues, routing, acknowledgements, retries, and moderate commerce workloads; validate against a managed cloud option.  
 **Why:** It demonstrates messaging semantics without adopting a streaming platform before throughput/replay requirements exist.  
 **Alternatives:** Kafka/Redpanda for durable high-throughput streams/replay; AWS SNS/SQS, Google Pub/Sub, or Azure Service Bus for managed cloud integration; NATS for lightweight messaging.  
 **When we should reconsider:** Replay/retention/throughput, ordering, managed-provider constraints, portability, or operational skills point to a different model.
@@ -344,4 +346,4 @@ Target properties: separate dev/staging/prod configuration and credentials; immu
 
 ## 12. Architecture governance and open decisions
 
-Every implementation phase updates this document, API/data contracts, threat model notes, and ADRs when assumptions change. Decisions still open include target market/currency/tax/shipping, payment provider, runtime/framework, ORM, event broker, gateway, service identity, cloud, deployment compute, RPO/RTO/SLOs, and retention. A proposal becomes DECIDED only through a phase review/ADR; diagrams describe direction, not deployed inventory.
+Every implementation phase updates this document, API/data contracts, threat model notes, and ADRs when assumptions change. Decisions still open include target market/currency/tax/shipping, payment provider, gateway, service identity, cloud, deployment compute, RPO/RTO/SLOs, and retention. A proposal becomes DECIDED only through a phase review/ADR; diagrams describe direction, not deployed inventory.

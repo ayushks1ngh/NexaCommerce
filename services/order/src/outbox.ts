@@ -1,5 +1,5 @@
 import { isEvent, newEvent, type Event, type EventType } from "@nexacommerce/service-kit/messaging";
-import { and, asc, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { asc, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { Db } from "./db/client.js";
 import { outbox, type Order, type Status } from "./db/schema.js";
 
@@ -60,7 +60,7 @@ export async function backlog(db: Db) {
 export async function deleteOldEvents(db: Db, days: number): Promise<number> {
   const gone = await db
     .delete(outbox)
-    .where(and(isNotNull(outbox.sentAt), lt(outbox.sentAt, sql`now() - make_interval(days => ${days})`)))
+    .where(lt(outbox.sentAt, sql`now() - make_interval(days => ${days})`))
     .returning({ id: outbox.id });
   return gone.length;
 }

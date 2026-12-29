@@ -21,7 +21,10 @@ is production-ready.
   order administration); waits for the same Auth0 check.
 - **Phase 7 — Inventory Service:** CODE COMPLETE (stock, held for orders while they are paid);
   waits for the same Auth0 check.
-- Everything beyond Phase 7 is PLANNED / NOT YET IMPLEMENTED.
+- **Phase 8 — Payments:** the checkout shows Razorpay as a PREVIEW; nothing is connected.
+- **Phase 9 — Events:** CODE COMPLETE (customers get messages about their orders, through an
+  outbox and RabbitMQ); waits for the same Auth0 check.
+- Everything beyond Phase 9 is PLANNED / NOT YET IMPLEMENTED.
 
 See `docs/ROADMAP.md` for the full phase plan and `docs/LEARNING/` for per-phase
 learning records.
@@ -41,9 +44,11 @@ learning records.
   Razorpay as a preview; it isn't connected, and no money is taken.
 - `services/inventory/` — the Inventory Service: how many there are, and what is promised to
   orders.
+- `services/notification/` — the Notification Service: messages about orders, in the account
+  area. It sends no email.
 - `packages/service-kit/` — what the services share: token check, error format, settings,
-  database connection and test tools.
-- `infrastructure/local/` — PostgreSQL for development and tests.
+  database connection, events and test tools.
+- `infrastructure/local/` — PostgreSQL and RabbitMQ for development and tests.
 - `docs/` — product, architecture, API, data, roadmap, learning, and decision records.
 
 To see the shop, start the Product Service (`services/product/README.md`), then the web app
@@ -56,11 +61,11 @@ need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
 
 - Next.js frontend (Phase 1 — in place)
 - Auth0 authentication (Phase 2 — in place)
-- Evolutionary coarse-grained services (Phase 3+; User, Product, Cart, Order and Inventory Service
-  in place)
+- Evolutionary coarse-grained services (Phase 3+; User, Product, Cart, Order, Inventory and
+  Notification Service in place)
 - PostgreSQL per-service datastores (Phase 3 — in place)
 - Redis only when a measured need exists
-- Event-driven communication (introduced in Phase 9)
+- Event-driven communication (Phase 9 — in place, `docs/EVENTS.md`)
 - Docker, CI/CD, and cloud deployment (later phases)
 
 ## Repository layout
@@ -72,8 +77,9 @@ services/product/   Product Service (Phase 4)
 services/cart/      Cart Service (Phase 5)
 services/order/     Order Service (Phase 6)
 services/inventory/ Inventory Service (Phase 7)
+services/notification/ Notification Service (Phase 9)
 packages/           code the services share
-infrastructure/     local PostgreSQL; infra-as-code later
+infrastructure/     local PostgreSQL and RabbitMQ; infra-as-code later
 docs/               product, architecture, API, data, roadmap, learning, ADRs
 ```
 

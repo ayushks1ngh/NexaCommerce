@@ -27,7 +27,7 @@
 | Order Service | Orders, order-item snapshots, checkout workflow/state history | Product master, inventory ledger, payment-provider truth |
 | Inventory Service | On-hand/reserved quantities, reservations, adjustment ledger | Product descriptions, orders |
 | Payment Service | Payment attempts/status, provider references, processed webhook IDs | Raw card data, order line items |
-| Notification capability | Delivery preferences/status where needed | User identity, order truth |
+| Notification Service | Messages to customers, and whether they were read | User identity, order truth |
 
 Boundaries may evolve. A capability can begin as a module and later receive an isolated deployment/database, but ownership must remain unambiguous.
 
@@ -43,7 +43,7 @@ Checkout requires a workflow rather than a distributed database transaction:
 4. Success commits the order/reservation; failure releases stock; unknown outcomes remain pending and are reconciled.
 5. Retries, duplicate messages/webhooks, and process crashes must be safe.
 
-The exact ordering is decided during Order/Inventory/Payment design after provider semantics are known. A saga/process manager and transactional outbox are recommended when asynchronous coordination is introduced. Two-phase commit is not planned.
+The exact ordering is decided during Order/Inventory/Payment design after provider semantics are known. Events leave through a transactional outbox (ADR-011). Two-phase commit is not planned.
 
 ## 4. Preliminary entities
 
@@ -95,6 +95,7 @@ Fields are conceptual and may evolve. All durable entities normally have opaque 
 - The idempotency key with a hash of the request, unique per person. Cart ID and version, unique among orders that weren't declined.
 - The database checks that the total adds up and that the status is a known one.
 - `order_events` has one row per status change: when, and by whom. Rows are only added.
+- `outbox` has the events for other services, written in the same transaction as the change. Sent ones are deleted after 30 days.
 - `fake_payments` is the memory of the fake payment provider, until Phase 8.
 
 ### OrderItem — Order Service
@@ -112,6 +113,11 @@ Fields are conceptual and may evolve. All durable entities normally have opaque 
 
 - The order's ID, status (`held`, `committed`, `released`), time it was held; its products and quantities.
 - No expiry. The Order Service settles what is held for long (ADR-010). Every step can be repeated.
+
+### Notification — Notification Service
+
+- The event's ID as the key, so that a repeated event changes nothing. The customer's ID from the User Service, what happened, the order's ID and reference, when it happened, when it was read.
+- No names, addresses or email.
 
 ### Payment — Payment Service
 

@@ -94,7 +94,8 @@ The public catalog needs only `PRODUCT_SERVICE_URL`.
    Settings → Grant Types**.
 5. Start the services ([users](../services/user/README.md),
    [products](../services/product/README.md), [cart](../services/cart/README.md),
-   [orders](../services/order/README.md), [stock](../services/inventory/README.md)) and add to
+   [orders](../services/order/README.md), [stock](../services/inventory/README.md),
+   [messages](../services/notification/README.md)) and add to
    `apps/web/.env.local`:
 
    ```bash
@@ -104,11 +105,13 @@ The public catalog needs only `PRODUCT_SERVICE_URL`.
    CART_SERVICE_URL=http://127.0.0.1:4003
    ORDER_SERVICE_URL=http://127.0.0.1:4004
    INVENTORY_SERVICE_URL=http://127.0.0.1:4005
+   NOTIFICATION_SERVICE_URL=http://127.0.0.1:4006
    ```
 
 Then sign out and in again. **Account** shows a profile and addresses: save a name,
 add two addresses, make the second the default, and reload. On a product page, add something to
-the cart, look at it under **Cart** and order it. As an admin, **Admin →
+the cart, look at it under **Cart** and order it. A moment
+later, **Account → Messages** says that the order is confirmed. As an admin, **Admin →
 Products** lists the catalog: add a product, publish it, give it
 stock, and open it in the shop.
 

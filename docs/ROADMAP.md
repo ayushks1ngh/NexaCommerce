@@ -1,9 +1,9 @@
 # NexaCommerce Implementation Roadmap
 
-- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service), 5 (Cart Service), 6 (Order Service) and 7 (Inventory Service) are code complete, awaiting a check with a real tenant
-- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 7 are CODE COMPLETE;
+- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service), 5 (Cart Service), 6 (Order Service), 7 (Inventory Service) and 9 (events) are code complete, awaiting a check with a real tenant
+- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 7 and 9 are CODE COMPLETE; Phase 8 is a UI preview;
   all remaining application and infrastructure phases are NOT YET IMPLEMENTED
-- **Last reviewed:** 2026-12-25
+- **Last reviewed:** 2026-12-29
 
 ## 1. How to use this roadmap
 
@@ -136,7 +136,12 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Raw PAN/CVV never reaches storage/logs; duplicate requests/webhooks are safe; order/payment/inventory reconcile after known failures; provider outage behavior is visible and recoverable.
 - **Git checkpoint:** `feat(payment): integrate secure sandbox payments`
 
-## Phase 9 — Event-driven architecture
+## Phase 9 — Event-driven architecture (CODE COMPLETE)
+
+> Done before Phase 8, which waits for a Razorpay account. The Order Service sends events through
+> an outbox and RabbitMQ; the Notification Service shows them to customers as messages (ADR-011).
+> Tested with a real broker, also killed and cut off. Trace context is a request ID until Phase 15.
+> A check with a real Auth0 tenant is open, as for Phases 2 to 7.
 
 - **Objective:** Introduce asynchronous communication for a concrete non-blocking/reliability need, initially notifications and operational projections.
 - **Concepts learned:** Broker semantics, at-least-once delivery, outbox, schema evolution, idempotent consumers, ordering, retries/dead letters, eventual consistency.

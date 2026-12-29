@@ -120,7 +120,7 @@ Cursor pagination is the recommended default for changing/high-volume collection
 
 ## 7. Initial endpoint outline
 
-Except for the User, Product, Cart, Order and Inventory Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
+Except for the User, Product, Cart, Order, Inventory and Notification Service, all entries are **PLANNED** and **NOT YET IMPLEMENTED**. Names and ownership are preliminary; implementation phases must narrow and specify request/response schemas.
 
 ### User Service (implemented)
 
@@ -207,9 +207,14 @@ The exact contract is `services/inventory/openapi.json`. "Internal" routes need 
 
 Public payment UI integration depends on provider. Refunds are post-MVP.
 
-### Notification capability
+### Notification Service (implemented)
 
-Initially this may be an internal module or event consumer, not necessarily a deployed service. If separated, it consumes versioned events and exposes only admin/support delivery-status APIs if a use case arises; no speculative public endpoint is defined.
+The exact contract is `services/notification/openapi.json`. It receives the events in `docs/EVENTS.md`.
+
+| Method/path | Access | Purpose |
+|---|---|---|
+| `GET /v1/notifications` | Customer | Own messages, the latest first, and how many are unread |
+| `POST /v1/notifications/read` | Customer | Mark the named ones as read; safe to repeat |
 
 ## 8. Contract governance
 
