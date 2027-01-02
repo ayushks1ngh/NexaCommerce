@@ -26,7 +26,8 @@ is production-ready.
   outbox and RabbitMQ); waits for the same Auth0 check.
 - **Phase 10 — API gateway:** CODE COMPLETE (one public address for the API, with limits; the
   services behind it stay private); waits for the same Auth0 check.
-- Everything beyond Phase 10 is PLANNED / NOT YET IMPLEMENTED.
+- **Phase 11 — Docker:** COMPLETE (an image for every part, and the whole shop with one command).
+- Everything beyond Phase 11 is PLANNED / NOT YET IMPLEMENTED.
 
 See `docs/ROADMAP.md` for the full phase plan and `docs/LEARNING/` for per-phase
 learning records.
@@ -51,11 +52,24 @@ learning records.
 - `services/gateway/` — the API gateway: the one public address in front of all services.
 - `packages/service-kit/` — what the services share: token check, error format, settings,
   database connection, events and test tools.
-- `infrastructure/local/` — PostgreSQL and RabbitMQ for development and tests.
+- `infrastructure/` — the whole shop in containers, or only PostgreSQL and RabbitMQ for
+  development; and the tests of the images.
 - `docs/` — product, architecture, API, data, roadmap, learning, and decision records.
 
-To see the shop, start the Product Service (`services/product/README.md`), the gateway
-(`services/gateway/README.md`) and the web app (`apps/web/README.md`). An Auth0 account is needed only for sign-in and admin pages.
+## See the shop
+
+With Docker, from this directory:
+
+```bash
+docker compose -f infrastructure/local/shop.yaml up -d --build --wait
+docker compose -f infrastructure/local/shop.yaml run --rm sample    # a few products
+```
+
+Then open <http://localhost:3000>. More in `infrastructure/README.md`. An Auth0 account is needed
+only for sign-in, and what comes after it: cart, orders and admin pages.
+
+To work on the code, start the Product Service (`services/product/README.md`), the gateway
+(`services/gateway/README.md`) and the web app (`apps/web/README.md`) without containers.
 
 ## Target architecture (planned, phased)
 
@@ -70,7 +84,8 @@ need (see `docs/ARCHITECTURE.md` and `docs/DECISIONS/`):
 - Redis only when a measured need exists
 - Event-driven communication (Phase 9 — in place, `docs/EVENTS.md`)
 - API gateway (Phase 10 — in place)
-- Docker, CI/CD, and cloud deployment (later phases)
+- Docker (Phase 11 — in place)
+- CI/CD and cloud deployment (later phases)
 
 ## Repository layout
 
@@ -84,7 +99,7 @@ services/inventory/ Inventory Service (Phase 7)
 services/notification/ Notification Service (Phase 9)
 services/gateway/   API gateway (Phase 10)
 packages/           code the services share
-infrastructure/     local PostgreSQL and RabbitMQ; infra-as-code later
+infrastructure/     the shop in containers (Phase 11); infra-as-code later
 docs/               product, architecture, API, data, roadmap, learning, ADRs
 ```
 

@@ -1,0 +1,32 @@
+# Added to shop.yaml by shop.test.mjs: a stand-in for Auth0, at a name that only these
+# containers know. The images are the same ones; they only trust its certificate.
+x-trust: &trust
+  environment: { NODE_EXTRA_CA_CERTS: /trust/cert.pem }
+  volumes: ["${TEST_DIR:?}/cert.pem:/trust/cert.pem:ro"]
+# Paths are seen from infrastructure/local, where shop.yaml is.
+services:
+  identity:
+    image: nexacommerce/gateway:${TAG:-local} # for its Node
+    pull_policy: never
+    command: [node, /test/identity.mjs]
+    healthcheck: { test: ["CMD-SHELL", "nc -z 127.0.0.1 443"], start_period: 20s, start_interval: 1s }
+    networks:
+      private: { aliases: [tenant.auth.test] }
+      edge: { aliases: [tenant.auth.test] }
+    ports: ["127.0.0.1:${IDENTITY_PORT:?}:443"]
+    environment:
+      CLIENT_ID: ${AUTH0_CLIENT_ID}
+      CLIENT_SECRET: ${AUTH0_CLIENT_SECRET}
+      CALLBACK: http://localhost:${WEB_PORT}/auth/callback
+    volumes:
+      - ../test/identity.mjs:/test/identity.mjs:ro
+      - ../../apps/web/e2e/identity-provider.mjs:/test/identity-provider.mjs:ro
+      - ${TEST_DIR:?}:/trust:ro
+  web: *trust
+  gateway: *trust
+  user: *trust
+  product: *trust
+  cart: *trust
+  inventory: *trust
+  order: *trust
+  notification: *trust

@@ -1,9 +1,9 @@
 # NexaCommerce Implementation Roadmap
 
-- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service), 5 (Cart Service), 6 (Order Service), 7 (Inventory Service), 9 (events) and 10 (API gateway) are code complete, awaiting a check with a real tenant
-- **Implementation status:** Phase 0 (foundation) and Phase 1 (Next.js frontend) are COMPLETE; Phases 2 to 7, 9 and 10 are CODE COMPLETE; Phase 8 is a UI preview;
+- **Document status:** ACTIVE; Phases 2 (Auth0), 3 (User Service), 4 (Product Service), 5 (Cart Service), 6 (Order Service), 7 (Inventory Service), 9 (events) and 10 (API gateway) are code complete, awaiting a check with a real tenant; Phase 11 (Docker) is complete
+- **Implementation status:** Phase 0 (foundation), Phase 1 (Next.js frontend) and Phase 11 (Docker) are COMPLETE; Phases 2 to 7, 9 and 10 are CODE COMPLETE; Phase 8 is a UI preview;
   all remaining application and infrastructure phases are NOT YET IMPLEMENTED
-- **Last reviewed:** 2026-12-30
+- **Last reviewed:** 2027-01-02
 
 ## 1. How to use this roadmap
 
@@ -167,7 +167,7 @@ A Git checkpoint means a reviewed commit or tag candidate, not an automatic comm
 - **Definition of Done:** Only intended APIs are public; gateway contains no domain source of truth; defense-in-depth authorization remains; failure behavior is documented.
 - **Git checkpoint:** `feat(edge): introduce governed public API gateway`
 
-## Phase 11 — Docker and containerization
+## Phase 11 — Docker and containerization (COMPLETE)
 
 - **Objective:** Package understood applications reproducibly for local and later deployment.
 - **Concepts learned:** Images/layers, build context, multi-stage/non-root builds, networking, health signals, volumes, supply-chain scanning.

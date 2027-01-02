@@ -10,7 +10,7 @@ Notification Service (`services/notification`). It reaches them all
 through the gateway (`services/gateway`). Pages that need something that isn't running say so.
 
 See `../../docs/ROADMAP.md` for phase sequencing and `../../docs/LEARNING/PHASE-1.md`
-to `PHASE-10.md` for the learning records.
+to `PHASE-11.md` for the learning records.
 
 ## Requirements
 
@@ -32,6 +32,8 @@ npm install
 That is enough to run the storefront without sign-in. To see products, start
 `../../services/product` and `../../services/gateway`, and copy `.env.example` to `.env.local`. To turn sign-in on, follow
 `../../docs/AUTH0_SETUP.md`.
+
+To run it in a container, with everything it needs: `../../infrastructure/README.md`.
 
 ## Scripts
 

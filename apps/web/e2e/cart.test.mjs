@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
-import { formBody, launch } from "./harness.mjs";
+import { formBody } from "./browser.mjs";
+import { launch } from "./harness.mjs";
 import { people } from "./identity-provider.mjs";
 
 let app;

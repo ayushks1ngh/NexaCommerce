@@ -14,7 +14,7 @@ export const people = {
   mallory: { sub: "auth0|mallory", name: "<script>alert(1)</script>", email_verified: false, [ROLES]: ["superuser"] },
 };
 
-export function startIdentityProvider({ key, cert, host, port, clientId, clientSecret, callback }) {
+export function startIdentityProvider({ key, cert, host, port, address = "127.0.0.1", clientId, clientSecret, callback }) {
   const issuer = `https://${host}/`;
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const codes = new Map();
@@ -108,5 +108,5 @@ export function startIdentityProvider({ key, cert, host, port, clientId, clientS
     return json(404, {});
   });
 
-  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve({ server, issuer, control, renewals, apiToken })));
+  return new Promise((resolve) => server.listen(port, address, () => resolve({ server, issuer, control, renewals, apiToken })));
 }

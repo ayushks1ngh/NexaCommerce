@@ -1,0 +1,224 @@
+# The whole shop in containers, on the PostgreSQL and RabbitMQ of compose.yaml.
+# From the repository root:
+#   docker compose -f infrastructure/local/shop.yaml up -d --build --wait
+#   docker compose -f infrastructure/local/shop.yaml run --rm sample    # a few products
+# Then open http://localhost:3000. Sign-in is off until there is a .env here, see
+# .env.example. README.md explains the rest. Not for deployment.
+name: nexacommerce
+include: [compose.yaml]
+
+# What holds for each of our containers: it can't change its own files, get more
+# rights, or do anything as root.
+x-app: &app
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  # The services give themselves 10 seconds to finish what is in progress.
+  stop_grace_period: 15s
+
+# One that does its work and ends.
+x-job: &job
+  <<: *app
+  # Passes the stop signal on; a script alone would ignore it.
+  init: true
+  # The image of a service, which is built there.
+  pull_policy: never
+
+x-sign-in: &sign-in
+  # Without a tenant: nobody can sign in, and what is public works.
+  AUTH0_DOMAIN: ${AUTH0_DOMAIN:-example.invalid}
+  AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:-https://api.nexacommerce.example}
+
+x-user-image: &user-image
+  image: nexacommerce/user:${TAG:-local}
+  build: { context: ../.., dockerfile: services/Dockerfile, args: { SERVICE: user } }
+x-product-image: &product-image
+  image: nexacommerce/product:${TAG:-local}
+  build: { context: ../.., dockerfile: services/Dockerfile, args: { SERVICE: product } }
+x-cart-image: &cart-image
+  image: nexacommerce/cart:${TAG:-local}
+  build: { context: ../.., dockerfile: services/Dockerfile, args: { SERVICE: cart } }
+x-inventory-image: &inventory-image
+  image: nexacommerce/inventory:${TAG:-local}
+  build: { context: ../.., dockerfile: services/Dockerfile, args: { SERVICE: inventory } }
+x-order-image: &order-image
+  image: nexacommerce/order:${TAG:-local}
+  build: { context: ../.., dockerfile: services/Dockerfile, args: { SERVICE: order } }
+x-notification-image: &notification-image
+  image: nexacommerce/notification:${TAG:-local}
+  build: { context: ../.., dockerfile: services/Dockerfile, args: { SERVICE: notification } }
+x-gateway-image: &gateway-image
+  image: nexacommerce/gateway:${TAG:-local}
+  build: { context: ../.., dockerfile: services/Dockerfile, args: { SERVICE: gateway } }
+
+# default: the database and the broker, with the services that use them.
+# private: the services, and the gateway that leads to them.
+# edge:    the gateway and the web app. The only one with doors to this computer.
+networks:
+  private:
+  edge:
+
+services:
+  web:
+    <<: *app
+    image: nexacommerce/web:${TAG:-local}
+    build: ../../apps/web
+    networks: [edge]
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
+    environment:
+      API_URL: http://gateway:8080
+      # All of these or none: with no tenant, there is no sign-in.
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN:-}
+      AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID:-}
+      AUTH0_CLIENT_SECRET: ${AUTH0_CLIENT_SECRET:-}
+      AUTH0_SECRET: ${AUTH0_SECRET:-}
+      AUTH0_AUDIENCE: ${AUTH0_DOMAIN:+${AUTH0_AUDIENCE:-https://api.nexacommerce.example}}
+      APP_BASE_URL: ${AUTH0_DOMAIN:+http://localhost:${WEB_PORT:-3000}}
+
+  gateway:
+    <<: [*app, *gateway-image]
+    networks: [edge, private]
+    ports: ["127.0.0.1:${GATEWAY_PORT:-4000}:8080"]
+    environment:
+      <<: *sign-in
+      # WEB_SERVER_ADDRESSES isn't set: container addresses change, and all visitors
+      # are you. So the shop as a whole may make 600 requests a minute.
+      USER_SERVICE_URL: http://user:8080
+      PRODUCT_SERVICE_URL: http://product:8080
+      CART_SERVICE_URL: http://cart:8080
+      INVENTORY_SERVICE_URL: http://inventory:8080
+      ORDER_SERVICE_URL: http://order:8080
+      NOTIFICATION_SERVICE_URL: http://notification:8080
+
+  user:
+    <<: [*app, *user-image]
+    networks: [default, private]
+    depends_on:
+      migrate-user: { condition: service_completed_successfully }
+    environment:
+      <<: *sign-in
+      DATABASE_URL: postgres://user_app:local-only@postgres:5432/user_service
+
+  product:
+    <<: [*app, *product-image]
+    networks: [default, private]
+    depends_on:
+      migrate-product: { condition: service_completed_successfully }
+    environment:
+      <<: *sign-in
+      DATABASE_URL: postgres://product_app:local-only@postgres:5432/product_service
+
+  cart:
+    <<: [*app, *cart-image]
+    networks: [default, private]
+    depends_on:
+      migrate-cart: { condition: service_completed_successfully }
+    environment:
+      <<: *sign-in
+      DATABASE_URL: postgres://cart_app:local-only@postgres:5432/cart_service
+      PRODUCT_SERVICE_URL: http://product:8080
+
+  inventory:
+    <<: [*app, *inventory-image]
+    networks: [default, private]
+    depends_on:
+      migrate-inventory: { condition: service_completed_successfully }
+    environment:
+      <<: *sign-in
+      DATABASE_URL: postgres://inventory_app:local-only@postgres:5432/inventory_service
+      # Not a secret: only these containers can reach the route it opens.
+      SERVICE_KEY: ${SERVICE_KEY:-local-only-local-only-local-only-local-only}
+
+  order:
+    <<: [*app, *order-image]
+    networks: [default, private]
+    depends_on:
+      migrate-order: { condition: service_completed_successfully }
+    environment:
+      <<: *sign-in
+      DATABASE_URL: postgres://order_app:local-only@postgres:5432/order_service
+      USER_SERVICE_URL: http://user:8080
+      PRODUCT_SERVICE_URL: http://product:8080
+      CART_SERVICE_URL: http://cart:8080
+      INVENTORY_SERVICE_URL: http://inventory:8080
+      SERVICE_KEY: ${SERVICE_KEY:-local-only-local-only-local-only-local-only}
+      BROKER_URL: amqp://order:local-only@rabbitmq:5672/nexa
+
+  notification:
+    <<: [*app, *notification-image]
+    networks: [default, private]
+    depends_on:
+      migrate-notification: { condition: service_completed_successfully }
+    environment:
+      <<: *sign-in
+      DATABASE_URL: postgres://notification_app:local-only@postgres:5432/notification_service
+      USER_SERVICE_URL: http://user:8080
+      BROKER_URL: amqp://notification:local-only@rabbitmq:5672/nexa
+
+  # Before a service starts, its tables are brought up to date. Only these jobs get
+  # the accounts that may change tables.
+  migrate-user:
+    <<: *job
+    image: nexacommerce/user:${TAG:-local}
+    command: [node, dist/db/migrate.js]
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      MIGRATION_DATABASE_URL: postgres://user_owner:local-only@postgres:5432/user_service
+  migrate-product:
+    <<: *job
+    image: nexacommerce/product:${TAG:-local}
+    command: [node, dist/db/migrate.js]
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      MIGRATION_DATABASE_URL: postgres://product_owner:local-only@postgres:5432/product_service
+  migrate-cart:
+    <<: *job
+    image: nexacommerce/cart:${TAG:-local}
+    command: [node, dist/db/migrate.js]
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      MIGRATION_DATABASE_URL: postgres://cart_owner:local-only@postgres:5432/cart_service
+  migrate-inventory:
+    <<: *job
+    image: nexacommerce/inventory:${TAG:-local}
+    command: [node, dist/db/migrate.js]
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      MIGRATION_DATABASE_URL: postgres://inventory_owner:local-only@postgres:5432/inventory_service
+  migrate-order:
+    <<: *job
+    image: nexacommerce/order:${TAG:-local}
+    command: [node, dist/db/migrate.js]
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      MIGRATION_DATABASE_URL: postgres://order_owner:local-only@postgres:5432/order_service
+  migrate-notification:
+    <<: *job
+    image: nexacommerce/notification:${TAG:-local}
+    command: [node, dist/db/migrate.js]
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      MIGRATION_DATABASE_URL: postgres://notification_owner:local-only@postgres:5432/notification_service
+
+  # Only when asked for, and safe to repeat: products to look at, 25 of each.
+  sample-products:
+    <<: *job
+    image: nexacommerce/product:${TAG:-local}
+    profiles: [sample]
+    command: [node, dist/seed.js]
+    depends_on:
+      product: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://product_app:local-only@postgres:5432/product_service
+  sample:
+    <<: *job
+    image: nexacommerce/inventory:${TAG:-local}
+    profiles: [sample]
+    command: [node, dist/sample.js]
+    networks: [default, private]
+    depends_on:
+      sample-products: { condition: service_completed_successfully }
+      inventory: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://inventory_app:local-only@postgres:5432/inventory_service
+      PRODUCT_SERVICE_URL: http://product:8080
