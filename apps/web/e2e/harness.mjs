@@ -1,14 +1,13 @@
 // Starts what the end-to-end tests need: the production build, a local identity
 // provider, the services asked for, each on its test database, and the gateway.
-import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
-import { request } from "node:https";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { brokerUrl, startProxy } from "../../../packages/service-kit/dist/testing.js";
+import { openBrowser } from "./browser.mjs";
 import { startIdentityProvider } from "./identity-provider.mjs";
 
 const PROVIDER = "tenant.auth.test";
@@ -22,21 +21,6 @@ const freePort = () =>
       s.close(() => resolve(port));
     });
   });
-
-/** What the form on this page would send: its hidden fields, and `fields`. */
-export function formBody(html, button, fields = {}, nth = 0) {
-  const forms = html.split("<form").slice(1).map((f) => f.split("</form>")[0]);
-  const form = forms.filter((f) => f.includes(button))[nth];
-  assert.ok(form, `no form "${button}"`);
-  const body = new FormData();
-  for (const [input] of form.matchAll(/<input type="hidden"[^>]*>/g)) {
-    const attribute = (name) => new RegExp(` ${name}="([^"]*)"`).exec(input)?.[1] ?? "";
-    const plain = attribute("value").replaceAll("&quot;", '"').replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
-    body.append(attribute("name"), plain);
-  }
-  for (const [name, value] of Object.entries(fields)) body.append(name, value);
-  return body;
-}
 
 export async function launch({ services = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "nexa-e2e-"));
@@ -142,42 +126,7 @@ export async function launch({ services = [] } = {}) {
   });
   await ready(base);
 
-  /** A browser: keeps cookies for the app, follows redirects only when asked. */
-  function browser() {
-    const jar = new Map();
-    const visit = async (path, { headers, ...options } = {}) => {
-      const res = await fetch(new URL(path, base), {
-        redirect: "manual", ...options, headers: { ...headers, cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") },
-      });
-      for (const line of res.headers.getSetCookie()) {
-        const [, name, value] = line.match(/^([^=]+)=([^;]*)/);
-        if (value === "" || /max-age=0/i.test(line)) jar.delete(name);
-        else jar.set(name, value);
-      }
-      return res;
-    };
-    /** Follow the link to the provider, which signs in and links back. */
-    const authorize = (url) =>
-      new Promise((resolve, reject) => {
-        const { hostname, pathname, search } = new URL(url);
-        assert.equal(hostname, PROVIDER);
-        request({ host: "127.0.0.1", port: idp.server.address().port, path: pathname + search, servername: PROVIDER,
-          ca }, (res) => { res.resume(); resolve(res.headers.location); }).on("error", reject).end();
-      });
-    const signIn = async (who, returnTo) => {
-      const query = new URLSearchParams({ login_hint: who, ...(returnTo && { returnTo }) });
-      const toProvider = (await visit(`/auth/login?${query}`)).headers.get("location");
-      return visit(await authorize(toProvider));
-    };
-    const read = async (path) => (await visit(path)).text();
-    /** Send the form on `path` whose button says `button`, as a browser without JavaScript does. */
-    const submit = async (path, button, fields = {}, nth = 0) => {
-      const body = formBody(await read(path), button, fields, nth);
-      const res = await visit(path, { method: "POST", body });
-      return { status: res.status, location: res.headers.get("location"), html: await res.text() };
-    };
-    return { jar, visit, authorize, signIn, read, submit };
-  }
+  const browser = () => openBrowser({ base, provider: { host: PROVIDER, port: idp.server.address().port, ca } });
 
   return {
     api: `${gatewayUrl}/api/v1`, audience: AUDIENCE, base, broker, browser, clientSecret, gateway, idp, output, services: running,

@@ -3,7 +3,7 @@
 - **Document status:** DECIDED baseline where backed by ADRs; otherwise PLANNED/PROPOSED
 - **System status:** frontend, sign-in, User, Product, Cart, Order, Inventory and
   Notification Service and API gateway IMPLEMENTED (Phases 1 to 7, 9 and 10); other services and all production infrastructure NOT YET IMPLEMENTED
-- **Last reviewed:** 2026-12-30
+- **Last reviewed:** 2027-01-02
 
 ## 1. Status vocabulary
 
@@ -31,9 +31,10 @@ The architecture must support a trustworthy purchase path, explicit business/dat
 - `services/gateway`: the only public address of the API, `/api/v1` (ADR-012). The web server calls
   the services through it; the services call each other directly.
 - `packages/service-kit`: what the services share (ADR-007).
-- GitHub Actions runs every test. `infrastructure/local` has PostgreSQL and RabbitMQ for development.
+- GitHub Actions runs every test. `infrastructure/local` has PostgreSQL and RabbitMQ for
+  development, and the whole shop in containers (ADR-013).
 
-There is no cache server, application container, cloud resource or
+There is no cache server, cloud resource or
 telemetry stack yet.
 
 ### 3.2 Initial implementation direction — PLANNED

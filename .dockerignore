@@ -1,0 +1,15 @@
+# For services/Dockerfile. Only what is named here gets into a build, so a new
+# secret, log or note doesn't by accident. apps/web has its own list.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages
+!services
+**/node_modules
+**/dist
+**/test
+**/coverage
+**/.env*
+**/*.log
+**/*.md

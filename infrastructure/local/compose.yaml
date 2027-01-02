@@ -3,7 +3,7 @@
 name: nexacommerce
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17.12-alpine3.25@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     environment:
       POSTGRES_PASSWORD: local-only
       # Every service gets its own database, and one for its tests.
@@ -21,9 +21,12 @@ services:
   # Exchanges, queues, retries and who may do what: broker.json. "nexa" is for
   # development; "nexa_test" is the same with short delays.
   rabbitmq:
-    image: rabbitmq:4.4.2-alpine
+    image: rabbitmq:4.4.2-alpine@sha256:8080b109cf21c965a4bc0015e93b1b64c07f435b1586a959990f7de742934b43
     # The stored data belongs to this name.
     hostname: rabbitmq
+    # Otherwise the health check runs as root. On a slow first start it was faster, and
+    # created a file that the broker itself then couldn't read.
+    user: rabbitmq
     ports: ["127.0.0.1:${BROKER_PORT:-55672}:5672"]
     volumes:
       - broker:/var/lib/rabbitmq

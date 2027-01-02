@@ -29,6 +29,9 @@ Fill in the domain, client ID and client secret from the same Settings page,
 `APP_BASE_URL=http://localhost:3000`, and a secret from `openssl rand -hex 32`.
 Never commit `.env.local` or paste its values anywhere.
 
+For the shop in containers, the same values go into `infrastructure/local/.env` instead
+(`infrastructure/README.md`), and nothing has to be started or set in step 5 of the next part.
+
 Run `npm run dev`. **Sign in** now appears in the header. If only some values are
 set, the app stops with the names of the missing ones.
 

@@ -1,0 +1,12 @@
+# For the Dockerfile here. Only what is named gets into a build.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!next.config.ts
+!tsconfig.json
+!public
+!src
+**/.env*
+**/*.test.ts
+**/*.test.tsx

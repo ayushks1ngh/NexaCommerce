@@ -52,3 +52,16 @@ jobs:
       - run: npm ci && npm run build
         working-directory: .
       - run: npm run test:e2e
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # As on a developer's computer. The tests check that they don't get into an image.
+      - run: echo "AUTH0_SECRET=not-for-images" | tee apps/web/.env services/user/.env packages/service-kit/.env
+      - run: docker compose -f infrastructure/local/shop.yaml build
+      - run: npm run test:containers
+      - run: infrastructure/test/scan.sh
