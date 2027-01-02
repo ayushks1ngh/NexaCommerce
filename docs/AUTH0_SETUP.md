@@ -30,7 +30,7 @@ Fill in the domain, client ID and client secret from the same Settings page,
 Never commit `.env.local` or paste its values anywhere.
 
 For the shop in containers, the same values go into `infrastructure/local/.env` instead
-(`infrastructure/README.md`), and nothing has to be started or set in step 5 of the next part.
+(`infrastructure/README.md`), and nothing has to be started or set in part 5, step 5.
 
 Run `npm run dev`. **Sign in** now appears in the header. If only some values are
 set, the app stops with the names of the missing ones.
